@@ -8,8 +8,9 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    CancelToken, ConvertError, Detection, ErrorCode, Format, Options, Outcome, PackRequest,
-    Request, Route, Store, convert, detect, find_route, lang::tr, pack, routes, store::Finished,
+    CancelToken, ConvertError, Detection, ErrorCode, Format, MediaEngine, Options, Outcome,
+    PackRequest, Request, Route, Store, convert, detect, find_route, lang::tr, media, pack, routes,
+    store::Finished,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,6 +47,8 @@ pub struct Job {
     pub routes: Vec<Route>,
     pub state: JobState,
     pub target: Option<Format>,
+    /// Persen selesai, kalau mesinnya bisa melaporkan.
+    pub progress: Option<u8>,
     pub error: Option<ConvertError>,
     pub output_name: Option<String>,
     #[cfg_attr(test, ts(type = "number | null"))]
@@ -89,6 +92,7 @@ struct State {
     output_dir: Option<PathBuf>,
     entries: Vec<Entry>,
     working: bool,
+    media: Option<Arc<MediaEngine>>,
 }
 
 impl State {
@@ -168,11 +172,25 @@ impl Queue {
                 let listed = |e: &Entry| matches!(&e.source, Source::One(p) if *p == path);
                 if !state.entries.iter().any(listed) {
                     state.next_id += 1;
-                    let entry = Entry::new(state.next_id, path, detected);
+                    let entry = Entry::new(state.next_id, path, detected, state.media.as_deref());
                     state.entries.push(entry);
                 }
             }
         });
+    }
+
+    /// Mengganti atau melepas FFmpeg, lalu menghitung ulang tujuan setiap file.
+    pub fn set_media(&self, media: Option<Arc<MediaEngine>>) {
+        self.update(|state| {
+            state.media = media;
+            for entry in &mut state.entries {
+                entry.find_routes(state.media.as_deref());
+            }
+        });
+    }
+
+    pub fn media(&self) -> Option<Arc<MediaEngine>> {
+        self.lock().media.clone()
     }
 
     pub fn set_output_dir(&self, dir: Option<PathBuf>) {
@@ -255,9 +273,9 @@ impl Queue {
         }
     }
 
-    /// Mengirim snapshot baru tanpa perubahan data, misalnya setelah bahasa diganti.
+    /// Mengirim snapshot baru setelah bahasa diganti.
     pub fn refresh(&self) {
-        self.update(|_| ());
+        self.set_media(self.media());
     }
 
     pub fn cancel(&self, ids: &[u64]) {
@@ -352,6 +370,7 @@ impl Queue {
     /// Mengambil pekerjaan berikutnya, atau menandai worker selesai dalam lock yang sama.
     fn next(&self) -> Option<(u64, Work, CancelToken)> {
         self.update(|state| {
+            let media = state.media.clone();
             let queued = state.entries.iter_mut().find_map(|e| {
                 let target = e.job.target.filter(|_| e.job.state == JobState::Queued)?;
                 Some((e, target))
@@ -362,6 +381,16 @@ impl Queue {
                 return None;
             };
             entry.job.state = JobState::Running;
+            let (id, queue) = (entry.job.id, Arc::downgrade(&self.0));
+            entry.cancel = CancelToken::with_progress(move |percent| {
+                if let Some(inner) = queue.upgrade() {
+                    Queue(inner).update(|state| {
+                        if let Some(entry) = state.entry(id) {
+                            entry.job.progress = Some(percent);
+                        }
+                    });
+                }
+            });
             let output_dir = entry.output_dir.clone();
             let work = match entry.source.clone() {
                 Source::One(input) => Work::Convert(Request {
@@ -370,6 +399,7 @@ impl Queue {
                     target,
                     options: entry.options.clone(),
                     rename_on_conflict: true,
+                    media,
                 }),
                 Source::Pack(inputs) => Work::Pack(PackRequest {
                     inputs,
@@ -408,6 +438,7 @@ impl Entry {
                 routes: Vec::new(),
                 state: JobState::Queued,
                 target: Some(target),
+                progress: None,
                 error: None,
                 output_name: None,
                 output_bytes: None,
@@ -421,28 +452,17 @@ impl Entry {
         }
     }
 
-    fn new(id: u64, path: PathBuf, detected: Result<Detection, ConvertError>) -> Self {
-        let (detection, mut error) = match detected {
+    fn new(
+        id: u64,
+        path: PathBuf,
+        detected: Result<Detection, ConvertError>,
+        media: Option<&MediaEngine>,
+    ) -> Self {
+        let (detection, error) = match detected {
             Ok(d) => (Some(d), None),
             Err(e) => (None, Some(e)),
         };
-        let format = detection.as_ref().map(|d| d.format);
-        let routes: Vec<_> = routes()
-            .iter()
-            .filter(|r| Some(r.input) == format)
-            .copied()
-            .collect();
-        if let (Some(format), true) = (format, routes.is_empty()) {
-            error = Some(ConvertError::new(
-                ErrorCode::UnsupportedFormat,
-                tr!(
-                    "belum ada konversi dari {}",
-                    "no conversion from {} yet",
-                    format.id()
-                ),
-            ));
-        }
-        Self {
+        let mut entry = Self {
             job: Job {
                 id,
                 name: path
@@ -451,13 +471,10 @@ impl Entry {
                     .to_string_lossy()
                     .into(),
                 detection,
-                state: if routes.is_empty() {
-                    JobState::Unsupported
-                } else {
-                    JobState::Ready
-                },
-                routes,
+                state: JobState::Unsupported,
+                routes: Vec::new(),
                 target: None,
+                progress: None,
                 error,
                 output_name: None,
                 output_bytes: None,
@@ -468,7 +485,47 @@ impl Entry {
             output: None,
             options: Options::default(),
             cancel: CancelToken::default(),
+        };
+        entry.find_routes(media);
+        entry
+    }
+
+    /// Mengisi tujuan yang tersedia. Pekerjaan yang berjalan atau selesai tidak berubah statusnya.
+    fn find_routes(&mut self, engine: Option<&MediaEngine>) {
+        let Some(format) = self.job.detection.as_ref().map(|d| d.format) else {
+            return;
+        };
+        let mut problem = None;
+        self.job.routes = routes()
+            .iter()
+            .filter(|r| r.input == format)
+            .filter(|r| match media::require(engine, r) {
+                Ok(_) => true,
+                Err(e) => {
+                    problem.get_or_insert(e);
+                    false
+                }
+            })
+            .copied()
+            .collect();
+        if !matches!(self.job.state, JobState::Ready | JobState::Unsupported) {
+            return;
         }
+        (self.job.state, self.job.error) = if self.job.routes.is_empty() {
+            let error = problem.unwrap_or_else(|| {
+                ConvertError::new(
+                    ErrorCode::UnsupportedFormat,
+                    tr!(
+                        "belum ada konversi dari {}",
+                        "no conversion from {} yet",
+                        format.id()
+                    ),
+                )
+            });
+            (JobState::Unsupported, Some(error))
+        } else {
+            (JobState::Ready, None)
+        };
     }
 
     fn enqueue(
@@ -493,6 +550,7 @@ impl Entry {
         self.output = None;
         self.job.state = JobState::Queued;
         self.job.target = Some(target);
+        self.job.progress = None;
         self.job.error = None;
         self.job.output_name = None;
         self.job.output_bytes = None;
@@ -502,6 +560,7 @@ impl Entry {
 
     fn finish(&mut self, result: Result<Outcome, ConvertError>) {
         self.job.state = state_after(&result);
+        self.job.progress = None;
         match result {
             Ok(done) => {
                 self.job.output_name = done

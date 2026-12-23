@@ -2,23 +2,50 @@ use std::{
     io::{self, Read, Seek, SeekFrom, Write},
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU8, Ordering},
     },
 };
 
 use crate::{ConvertError, ErrorCode, lang::tr};
 
-/// Penanda batal yang bisa dibagi antar thread.
-#[derive(Debug, Clone, Default)]
-pub struct CancelToken(Arc<AtomicBool>);
+type OnProgress = Box<dyn Fn(u8) + Send + Sync>;
+
+/// Penghubung ke satu pekerjaan: membatalkan, dan melaporkan progres kalau mesinnya bisa.
+#[derive(Clone, Default)]
+pub struct CancelToken(Arc<Shared>);
+
+#[derive(Default)]
+struct Shared {
+    cancelled: AtomicBool,
+    percent: AtomicU8,
+    on_progress: Option<OnProgress>,
+}
 
 impl CancelToken {
+    /// `on_progress` menerima 1-99, hanya saat angkanya naik.
+    /// 100 tidak pernah dikirim karena hasilnya masih harus diperiksa dan disimpan.
+    pub fn with_progress(on_progress: impl Fn(u8) + Send + Sync + 'static) -> Self {
+        Self(Arc::new(Shared {
+            on_progress: Some(Box::new(on_progress)),
+            ..Shared::default()
+        }))
+    }
+
+    pub(crate) fn report(&self, fraction: f64) {
+        let percent = (fraction * 100.0).clamp(0.0, 99.0) as u8;
+        if percent > self.0.percent.fetch_max(percent, Ordering::Relaxed)
+            && let Some(notify) = &self.0.on_progress
+        {
+            notify(percent);
+        }
+    }
+
     pub fn cancel(&self) {
-        self.0.store(true, Ordering::Relaxed);
+        self.0.cancelled.store(true, Ordering::Relaxed);
     }
 
     pub fn is_cancelled(&self) -> bool {
-        self.0.load(Ordering::Relaxed)
+        self.0.cancelled.load(Ordering::Relaxed)
     }
 
     pub(crate) fn check(&self) -> Result<(), ConvertError> {

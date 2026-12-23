@@ -1,6 +1,7 @@
 import type { Lang, Preset, Settings, Theme } from "./bindings";
 import { targetLabel, useT } from "./i18n";
 import { type AppInfo, deletePreset, saveSettings } from "./ipc";
+import { MediaSettings } from "./MediaSettings";
 import { button, field, muted } from "./ui";
 import type { Run } from "./useQueue";
 
@@ -66,6 +67,8 @@ export function SettingsView({ info, presets, run, reload }: Props) {
         </p>
       </div>
 
+      <MediaSettings run={run} />
+
       <section>
         <h2 className="font-medium">{t.settings.presets}</h2>
         {presets.length === 0 ? (
@@ -106,5 +109,7 @@ function details({ options: o }: Preset, t: ReturnType<typeof useT>): string[] {
     o.height !== undefined && `${t.maxHeight} ${o.height}`,
     o.delimiter !== undefined && (separators[o.delimiter] ?? o.delimiter),
     o.safeCsv && t.safeCsv,
+    o.videoQuality && `${t.videoQuality} ${t.videoQualities[o.videoQuality]}`,
+    o.audioKbps !== undefined && `${o.audioKbps} kbps`,
   ].filter((s) => typeof s === "string");
 }

@@ -24,12 +24,21 @@ pub enum Format {
     #[serde(rename = "tar.gz")]
     TarGz,
     Gz,
+    Mp3,
+    Wav,
+    Flac,
+    Ogg,
+    M4a,
+    Mp4,
+    Mov,
+    Webm,
+    Mkv,
     /// Folder biasa: sumber untuk arsip baru, atau hasil ekstrak.
     Folder,
 }
 
 impl Format {
-    pub const ALL: [Format; 16] = [
+    pub const ALL: [Format; 25] = [
         Format::Png,
         Format::Jpeg,
         Format::Webp,
@@ -45,6 +54,15 @@ impl Format {
         Format::Tar,
         Format::TarGz,
         Format::Gz,
+        Format::Mp3,
+        Format::Wav,
+        Format::Flac,
+        Format::Ogg,
+        Format::M4a,
+        Format::Mp4,
+        Format::Mov,
+        Format::Webm,
+        Format::Mkv,
         Format::Folder,
     ];
 
@@ -65,6 +83,15 @@ impl Format {
             Format::Tar => "tar",
             Format::TarGz => "tar.gz",
             Format::Gz => "gz",
+            Format::Mp3 => "mp3",
+            Format::Wav => "wav",
+            Format::Flac => "flac",
+            Format::Ogg => "ogg",
+            Format::M4a => "m4a",
+            Format::Mp4 => "mp4",
+            Format::Mov => "mov",
+            Format::Webm => "webm",
+            Format::Mkv => "mkv",
             Format::Folder => "folder",
         }
     }
@@ -87,6 +114,15 @@ impl Format {
             Format::Tar => &["tar"],
             Format::TarGz => &["tar.gz", "tgz"],
             Format::Gz => &["gz"],
+            Format::Mp3 => &["mp3"],
+            Format::Wav => &["wav", "wave"],
+            Format::Flac => &["flac"],
+            Format::Ogg => &["ogg", "oga", "opus"],
+            Format::M4a => &["m4a", "m4b"],
+            Format::Mp4 => &["mp4", "m4v"],
+            Format::Mov => &["mov", "qt"],
+            Format::Webm => &["webm"],
+            Format::Mkv => &["mkv"],
             Format::Folder => &[],
         }
     }
@@ -135,6 +171,22 @@ impl Format {
             self,
             Format::Png | Format::Jpeg | Format::Webp | Format::Bmp
         )
+    }
+
+    pub fn is_audio(self) -> bool {
+        matches!(
+            self,
+            Format::Mp3 | Format::Wav | Format::Flac | Format::Ogg | Format::M4a
+        )
+    }
+
+    pub fn is_video(self) -> bool {
+        matches!(self, Format::Mp4 | Format::Mov | Format::Webm | Format::Mkv)
+    }
+
+    /// Format yang punya tanda pengenal di isinya, jadi ekstensi saja tidak cukup.
+    fn is_binary(self) -> bool {
+        self.is_image() || self.is_archive() || self.is_audio() || self.is_video()
     }
 
     pub fn is_archive(self) -> bool {
@@ -187,8 +239,49 @@ fn sniff(head: &[u8], by_ext: Option<Format>) -> Option<Format> {
     } else if is_tar(head) {
         Some(Format::Tar)
     } else {
-        None
+        sniff_media(head, by_ext)
     }
+}
+
+fn sniff_media(head: &[u8], by_ext: Option<Format>) -> Option<Format> {
+    if head.starts_with(b"ID3") {
+        return Some(Format::Mp3);
+    }
+    if head.starts_with(b"fLaC") {
+        return Some(Format::Flac);
+    }
+    if head.starts_with(b"OggS") {
+        return Some(Format::Ogg);
+    }
+    if head.len() >= 12 && matches!(&head[..4], b"RIFF" | b"RF64") && &head[8..12] == b"WAVE" {
+        return Some(Format::Wav);
+    }
+    if head.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
+        let intro = &head[..head.len().min(64)];
+        let webm = intro.windows(4).any(|w| w == b"webm");
+        return Some(if webm { Format::Webm } else { Format::Mkv });
+    }
+    match head.get(4..8) {
+        Some(b"ftyp") => {
+            return match head.get(8..12)? {
+                b"qt  " => Some(Format::Mov),
+                b"M4A " | b"M4B " => Some(Format::M4a),
+                // Gambar HEIC dan AVIF memakai wadah yang sama.
+                b"heic" | b"heix" | b"heim" | b"heis" | b"hevc" | b"mif1" | b"msf1" | b"avif"
+                | b"avis" => None,
+                _ if by_ext == Some(Format::M4a) => Some(Format::M4a),
+                _ => Some(Format::Mp4),
+            };
+        }
+        // MOV lama tidak punya ftyp.
+        Some(b"moov" | b"mdat" | b"wide" | b"free" | b"skip") if by_ext == Some(Format::Mov) => {
+            return by_ext;
+        }
+        _ => {}
+    }
+    // Tanda awal frame MP3 hanya 11 bit, jadi baru dipercaya kalau ekstensinya cocok.
+    let frame = matches!(head, [0xFF, b, ..] if b & 0xE0 == 0xE0 && b & 0x06 != 0);
+    (frame && by_ext == Some(Format::Mp3)).then_some(Format::Mp3)
 }
 
 /// Mengenali format dari isi file. Ekstensi hanya dipakai untuk membedakan format teks.
@@ -225,7 +318,7 @@ pub fn detect(path: &Path) -> Result<Detection, ConvertError> {
         // DOCX, JAR, EPUB, dan lainnya juga berisi ZIP; jangan disamakan dengan arsip.
         (Some(Format::Zip), None) if path.extension().is_some() => return Err(unknown()),
         (Some(found), _) => found,
-        (None, Some(ext)) if ext.is_image() || ext.is_archive() => {
+        (None, Some(ext)) if ext.is_binary() => {
             let ext = ext.id();
             return Err(ConvertError::new(
                 ErrorCode::FormatMismatch,

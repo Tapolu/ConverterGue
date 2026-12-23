@@ -1,10 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 
 use convertergue_core::{
-    ConvertError, ErrorCode, Format, HistoryItem, Lang, Options, Preset, Queue, Route, Settings,
-    Snapshot, Store, lang, routes, set_lang,
+    ConvertError, ErrorCode, Format, HistoryItem, Lang, MediaEngine, Options, Preset, Queue, Route,
+    Settings, Snapshot, Store, lang, routes, set_lang,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, DragDropEvent, Emitter, Manager, RunEvent, State, WindowEvent};
@@ -22,6 +26,18 @@ struct AppInfo {
     routes: &'static [Route],
     settings: Settings,
     storage_error: Option<String>,
+}
+
+/// FFmpeg yang aktif, dan yang ditemukan tapi belum disetujui.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MediaStatus {
+    path: Option<PathBuf>,
+    version: Option<String>,
+    license: Option<&'static str>,
+    found: Option<PathBuf>,
+    /// FFmpeg pernah diaktifkan, tapi sekarang tidak bisa dipakai.
+    error: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -86,6 +102,53 @@ fn history(store: Storage) -> Result<Vec<HistoryItem>, ConvertError> {
 #[tauri::command]
 fn clear_history(store: Storage) -> Result<(), ConvertError> {
     store.clear_history()
+}
+
+/// Async supaya proses FFmpeg tidak menahan thread utama.
+#[tauri::command]
+async fn media_status(app: AppHandle) -> Result<MediaStatus, ConvertError> {
+    let store = app.state::<Arc<Store>>();
+    let engine = app.state::<Queue>().media();
+    let chosen = store.media_path()?;
+    let error = match (&engine, &chosen) {
+        (None, Some(path)) => MediaEngine::open(path).err().map(|e| e.message),
+        _ => None,
+    };
+    Ok(MediaStatus {
+        path: chosen,
+        version: engine.as_ref().map(|e| e.version().to_owned()),
+        license: engine.as_ref().map(|e| e.license()),
+        found: MediaEngine::find(),
+        error,
+    })
+}
+
+fn enable_media(app: &AppHandle, path: &Path) -> Result<(), ConvertError> {
+    let engine = MediaEngine::open(path)?;
+    app.state::<Arc<Store>>().set_media_path(Some(path))?;
+    app.state::<Queue>().set_media(Some(Arc::new(engine)));
+    Ok(())
+}
+
+/// Memakai FFmpeg di lokasi umum. Path-nya dicari ulang di sini, bukan dikirim oleh WebView.
+#[tauri::command]
+async fn use_found_media(app: AppHandle) -> Result<(), ConvertError> {
+    enable_media(&app, &MediaEngine::find().unwrap_or_default())
+}
+
+#[tauri::command]
+async fn pick_media(app: AppHandle) -> Result<(), ConvertError> {
+    if let Some(file) = app.dialog().file().blocking_pick_file() {
+        enable_media(&app, &file.into_path().map_err(internal)?)?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn remove_media(store: Storage, queue: State<Queue>) -> Result<(), ConvertError> {
+    store.set_media_path(None)?;
+    queue.set_media(None);
+    Ok(())
 }
 
 #[tauri::command]
@@ -184,10 +247,18 @@ fn main() {
             app.manage(StorageError(error));
             app.manage(store.clone());
             let handle = app.handle().clone();
-            app.manage(Queue::new(store, move |snapshot| {
+            let queue = Queue::new(store.clone(), move |snapshot| {
                 // Gagal hanya kalau jendela sudah ditutup; tidak ada yang perlu diberi tahu.
                 let _ = handle.emit("snapshot", snapshot);
-            }));
+            });
+            app.manage(queue.clone());
+            // Memeriksa FFmpeg butuh menjalankannya, jangan memperlambat jendela terbuka.
+            // Kalau gagal, alasannya ditampilkan di Pengaturan.
+            std::thread::spawn(move || {
+                if let Ok(Some(engine)) = store.media_engine() {
+                    queue.set_media(Some(Arc::new(engine)));
+                }
+            });
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -221,6 +292,10 @@ fn main() {
             clear_history,
             reveal_history,
             pack_jobs,
+            media_status,
+            use_found_media,
+            pick_media,
+            remove_media,
             snapshot,
             pick_files,
             pick_output_dir,

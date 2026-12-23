@@ -8,4 +8,13 @@ hampir semua crate MIT dan/atau Apache-2.0. Yang perlu diperhatikan sebelum rili
 - SQLite (lewat `rusqlite`, ikut di binary) berstatus public domain.
 - Tidak ditemukan GPL, LGPL, atau crate tanpa lisensi di target ini.
 
+FFmpeg tidak dibagikan bersama app; pengguna memakai miliknya sendiri. Hasil audit dan alasannya ada di
+[ADR 0004](adr/0004-ffmpeg-milik-pengguna.md).
+
+| Build FFmpeg | Lisensi | Boleh dibundel? |
+|---|---|---|
+| Homebrew 9.1 (x264, x265, version3) | GPL-3.0-or-later | tidak, kecuali memenuhi kewajiban GPL |
+| Build sendiri tanpa komponen GPL | LGPL-2.1-or-later | mungkin, dengan notice dan source; paten codec perlu ditinjau |
+| Build dengan `--enable-nonfree` | tidak bisa dibagikan | tidak |
+
 Belum dilakukan: audit paket npm, target Windows, `cargo deny`, dan THIRD_PARTY_NOTICES.

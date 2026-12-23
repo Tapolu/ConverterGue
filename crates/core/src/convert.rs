@@ -2,13 +2,14 @@ use std::{
     fs::File,
     io::Write,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 use serde::Serialize;
 
 use crate::{
-    CancelToken, ConvertError, Engine, ErrorCode, Format, Operation, Options, archive, data,
-    detect, find_route, lang::tr, picture, text,
+    CancelToken, ConvertError, Engine, ErrorCode, Format, MediaEngine, Operation, Options, archive,
+    data, detect, find_route, lang::tr, media, picture, text,
 };
 
 const MAX_RENAMES: u32 = 999;
@@ -22,6 +23,8 @@ pub struct Request {
     pub options: Options,
     /// `true`: pakai nama lain seperti "foto (1).jpg" kalau nama hasil sudah dipakai.
     pub rename_on_conflict: bool,
+    /// Hanya dipakai untuk audio dan video.
+    pub media: Option<Arc<MediaEngine>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -75,6 +78,7 @@ fn run(request: &Request, cancel: &CancelToken) -> Result<Outcome, ConvertError>
     let found = detect(input)?;
     let route = find_route(found.format, *target)?;
     options.validate(route)?;
+    let ffmpeg = media::require(request.media.as_deref(), route)?;
 
     if route.operation == Operation::Pack {
         return pack_now(
@@ -155,6 +159,14 @@ fn run(request: &Request, cancel: &CancelToken) -> Result<Outcome, ConvertError>
                 // Checksum GZIP sudah diperiksa saat dibaca.
                 Engine::NativeArchive => {
                     archive::gunzip(input, found.bytes, file, cancel)?;
+                    file.sync_all()?;
+                }
+                Engine::Ffmpeg => {
+                    if let Some(ffmpeg) = ffmpeg {
+                        let (from, to) = (found.format, *target);
+                        let warnings = &mut warnings;
+                        media::convert(ffmpeg, input, from, to, options, path, cancel, warnings)?;
+                    }
                     file.sync_all()?;
                 }
                 Engine::NativeData | Engine::NativeText => {

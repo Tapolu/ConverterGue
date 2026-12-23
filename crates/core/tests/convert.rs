@@ -22,6 +22,7 @@ fn run(
             target,
             options,
             rename_on_conflict: false,
+            media: None,
         },
         &CancelToken::default(),
     );

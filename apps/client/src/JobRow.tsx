@@ -75,6 +75,17 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
             {t.state[job.state]}
           </span>
         )}
+        {active && job.progress !== null && (
+          <>
+            <progress
+              className="h-2 w-40 accent-green-700"
+              aria-label={t.progressLabel(job.name)}
+              max={100}
+              value={job.progress}
+            />
+            <span className="tabular-nums">{job.progress}%</span>
+          </>
+        )}
         {job.error && <span>{job.error.message}</span>}
         {job.state === "completed" && job.outputBytes !== null && (
           <>

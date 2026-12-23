@@ -1,4 +1,4 @@
-import type { Format, Job, Options, Snapshot } from "./bindings";
+import type { Format, Job, Options, Snapshot, VideoQuality } from "./bindings";
 import type { StartRequest } from "./ipc";
 
 /** Opsi yang sedang diatur di layar. Yang tidak relevan untuk suatu file tidak ikut dikirim. */
@@ -8,6 +8,9 @@ export interface Draft {
   width?: number | undefined;
   height?: number | undefined;
   safeCsv: boolean;
+  /** Kosong berarti otomatis: disalin tanpa encode ulang kalau bisa. */
+  videoQuality?: VideoQuality | undefined;
+  audioKbps?: number | undefined;
 }
 
 export const DEFAULTS: Draft = { quality: 85, delimiter: ",", safeCsv: false };
@@ -16,6 +19,13 @@ export type Chosen = Record<number, Format>;
 
 const IMAGES: Format[] = ["png", "jpeg", "webp", "bmp"];
 export const isImage = (format: Format | undefined) => format !== undefined && IMAGES.includes(format);
+
+const VIDEOS: Format[] = ["mp4", "webm"];
+export const isVideo = (format: Format | undefined) => format !== undefined && VIDEOS.includes(format);
+
+/** Suara lossy yang bitrate-nya bisa diatur. */
+const BITRATE: Format[] = ["mp3", "ogg", "m4a"];
+export const hasBitrate = (format: Format | undefined) => format !== undefined && BITRATE.includes(format);
 
 export const isActive = (job: Job) =>
   job.state === "queued" || job.state === "running" || job.state === "cancelling";
@@ -27,10 +37,13 @@ export const isPackJob = (job: Job) => job.detection === null && job.target !== 
 export const targetOf = (job: Job, chosen: Chosen) => job.routes.find((r) => r.output === chosen[job.id])?.output;
 
 export function optionsFor(target: Format, input: Format | undefined, draft: Draft): Options {
+  const sized = isImage(target) || isVideo(target);
   return {
     ...(target === "jpeg" && { quality: draft.quality }),
-    ...(isImage(target) && draft.width !== undefined && { width: draft.width }),
-    ...(isImage(target) && draft.height !== undefined && { height: draft.height }),
+    ...(sized && draft.width !== undefined && { width: draft.width }),
+    ...(sized && draft.height !== undefined && { height: draft.height }),
+    ...(isVideo(target) && draft.videoQuality && { videoQuality: draft.videoQuality }),
+    ...(hasBitrate(target) && draft.audioKbps !== undefined && { audioKbps: draft.audioKbps }),
     ...((target === "csv" || input === "csv") && { delimiter: draft.delimiter }),
     ...(target === "csv" && draft.safeCsv && { safeCsv: true }),
   };

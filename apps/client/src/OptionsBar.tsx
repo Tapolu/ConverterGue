@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { Job } from "./bindings";
+import type { Job, VideoQuality } from "./bindings";
 import { useT } from "./i18n";
 import { savePreset } from "./ipc";
-import { type Chosen, type Draft, isImage, optionsFor, targetOf } from "./jobs";
+import { type Chosen, type Draft, hasBitrate, isImage, isVideo, optionsFor, targetOf } from "./jobs";
 import { button, field } from "./ui";
 import type { Run } from "./useQueue";
 
@@ -14,6 +14,9 @@ interface Props {
   run: Run;
   reload: () => Promise<void>;
 }
+
+const QUALITIES: VideoQuality[] = ["small", "medium", "high"];
+const BITRATES = [96, 128, 192, 256, 320];
 
 const label = "flex items-center gap-2 text-sm";
 
@@ -76,7 +79,41 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
           <output className="w-8 tabular-nums">{draft.quality}</output>
         </label>
       )}
-      {picked.some((p) => isImage(p.target)) && (
+      {picked.some((p) => isVideo(p.target)) && (
+        <label className={label}>
+          {t.videoQuality}
+          <select
+            className={field}
+            value={draft.videoQuality ?? ""}
+            onChange={(e) => set({ videoQuality: (e.target.value || undefined) as VideoQuality | undefined })}
+          >
+            <option value="">{t.auto}</option>
+            {QUALITIES.map((q) => (
+              <option key={q} value={q}>
+                {t.videoQualities[q]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {picked.some((p) => hasBitrate(p.target)) && (
+        <label className={label}>
+          {t.bitrate}
+          <select
+            className={field}
+            value={draft.audioKbps ?? ""}
+            onChange={(e) => set({ audioKbps: Number(e.target.value) || undefined })}
+          >
+            <option value="">{t.auto}</option>
+            {[...new Set([...BITRATES, ...(draft.audioKbps ? [draft.audioKbps] : [])])].map((k) => (
+              <option key={k} value={k}>
+                {k} kbps
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {picked.some((p) => isImage(p.target) || isVideo(p.target)) && (
         <>
           <Side text={t.maxWidth} value={draft.width} onChange={(width) => set({ width })} />
           <Side text={t.maxHeight} value={draft.height} onChange={(height) => set({ height })} />

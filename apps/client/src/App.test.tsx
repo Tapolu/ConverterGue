@@ -11,7 +11,7 @@ const route = (input: Format, output: Format): Route => ({
 });
 
 const job = (over: Partial<Job>): Job => ({
-  id: 1, name: "a.png", state: "ready", target: null, error: null, outputName: null, outputBytes: null, warnings: [],
+  id: 1, name: "a.png", state: "ready", target: null, progress: null, error: null, outputName: null, outputBytes: null, warnings: [],
   detection: { format: "png", bytes: 2000, extensionMatches: true },
   routes: [route("png", "jpeg"), route("png", "webp")],
   ...over,
@@ -23,6 +23,7 @@ window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEvent
 
 function setup(initial: Snapshot, presets: Preset[] = [], history: HistoryItem[] = []) {
   const calls = vi.fn();
+  let media = { path: null as string | null, version: null as string | null, license: "GPL", found: "/opt/ffmpeg", error: null };
   let settings: Settings = { lang: "id", theme: "system", historyDays: 30 };
   mockIPC(
     (cmd, args) => {
@@ -30,6 +31,8 @@ function setup(initial: Snapshot, presets: Preset[] = [], history: HistoryItem[]
       if (cmd === "app_info") return { version: "0", routes: [route("png", "jpeg")], settings, storageError: null };
       if (cmd === "presets") return presets;
       if (cmd === "history") return history;
+      if (cmd === "media_status") return media;
+      if (cmd === "use_found_media") media = { ...media, path: "/opt/ffmpeg", version: "9.1" };
       if (cmd === "save_settings") settings = (args as { settings: Settings }).settings;
       calls(cmd, args);
       if (cmd === "reveal_output") throw { code: "NOT_FOUND", message: "file hasil sudah dihapus" };
@@ -145,4 +148,33 @@ test("bahasa berganti tanpa kehilangan pilihan tujuan", async () => {
   const target = await screen.findByLabelText<HTMLSelectElement>("Target format for a.png");
   expect(target.value).toBe("webp");
   expect(document.documentElement.lang).toBe("en");
+});
+
+test("video menampilkan opsinya sendiri dan progres saat berjalan", async () => {
+  const video = job({ name: "v.mov", detection: { format: "mov", bytes: 9, extensionMatches: true }, routes: [route("mov", "mp4"), route("mov", "mp3")] });
+  const calls = setup(snap(1, [video]));
+  const target = await screen.findByLabelText("Format tujuan untuk v.mov");
+  const start = () => fireEvent.click(screen.getByRole("button", { name: "Konversi", current: false }));
+  fireEvent.change(target, { target: { value: "mp4" } });
+  start();
+  expect(calls).toHaveBeenLastCalledWith("start_jobs", { requests: [{ id: 1, target: "mp4", options: {} }] });
+  fireEvent.change(screen.getByLabelText("Kualitas video"), { target: { value: "small" } });
+  start();
+  expect(calls).toHaveBeenLastCalledWith("start_jobs", { requests: [{ id: 1, target: "mp4", options: { videoQuality: "small" } }] });
+  fireEvent.change(target, { target: { value: "mp3" } });
+  fireEvent.change(screen.getByLabelText("Bitrate"), { target: { value: "128" } });
+  start();
+  expect(calls).toHaveBeenLastCalledWith("start_jobs", { requests: [{ id: 1, target: "mp3", options: { audioKbps: 128 } }] });
+
+  await act(() => emit("snapshot", snap(2, [{ ...video, state: "running", target: "mp3", progress: 42 }])));
+  expect(screen.getByRole<HTMLProgressElement>("progressbar", { name: "Progres v.mov" }).value).toBe(42);
+});
+
+test("FFmpeg baru dipakai setelah dipilih di Pengaturan", async () => {
+  const calls = setup(snap(1, []));
+  fireEvent.click(await screen.findByRole("button", { name: "Pengaturan" }));
+  const use = await screen.findByRole("button", { name: "Pakai /opt/ffmpeg" });
+  expect(calls).not.toHaveBeenCalledWith("use_found_media", expect.anything());
+  fireEvent.click(use);
+  expect(await screen.findByText(/FFmpeg 9.1 \(GPL\)/)).toBeTruthy();
 });

@@ -7,7 +7,7 @@ use std::{
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use crate::{ConvertError, ErrorCode, Format, JobState, Lang, Options, lang::tr};
+use crate::{ConvertError, ErrorCode, Format, JobState, Lang, MediaEngine, Options, lang::tr};
 
 const SCHEMA: &str = "
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
@@ -220,6 +220,46 @@ impl Store {
             [text],
         )?;
         self.prune(settings.history_days)
+    }
+
+    /// FFmpeg yang disetujui pengguna. Terpisah dari `Settings` karena path ini dijalankan,
+    /// jadi tidak boleh bisa diubah dari WebView.
+    pub fn media_path(&self) -> Result<Option<PathBuf>, ConvertError> {
+        let path: Option<String> = self
+            .db()
+            .query_row("SELECT value FROM settings WHERE key = 'ffmpeg'", [], |r| {
+                r.get(0)
+            })
+            .optional()?;
+        Ok(path.map(PathBuf::from))
+    }
+
+    pub fn set_media_path(&self, path: Option<&Path>) -> Result<(), ConvertError> {
+        let db = self.db();
+        match path {
+            None => db.execute("DELETE FROM settings WHERE key = 'ffmpeg'", [])?,
+            Some(path) => {
+                let path = path.to_str().ok_or_else(|| {
+                    ConvertError::new(
+                        ErrorCode::InvalidOptions,
+                        tr!("lokasi FFmpeg bukan UTF-8", "the FFmpeg path is not UTF-8"),
+                    )
+                })?;
+                db.execute(
+                    "INSERT INTO settings VALUES ('ffmpeg', ?1)
+                     ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                    [path],
+                )?
+            }
+        };
+        Ok(())
+    }
+
+    /// Membuka FFmpeg yang disetujui, kalau ada.
+    pub fn media_engine(&self) -> Result<Option<MediaEngine>, ConvertError> {
+        self.media_path()?
+            .map(|path| MediaEngine::open(&path))
+            .transpose()
     }
 
     fn prune(&self, days: u32) -> Result<(), ConvertError> {

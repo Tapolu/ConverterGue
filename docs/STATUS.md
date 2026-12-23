@@ -1,13 +1,16 @@
 # Status
 
-Terakhir diperbarui: 23 Desember 2026, akhir M3.
+Terakhir diperbarui: 23 Desember 2026, akhir M4.
 
 ## Terverifikasi (macOS 27, Apple M6)
 
-- 36 rute (`pnpm cli formats`): gambar, data, teks, arsip. Semua punya tes dengan file nyata.
+- 76 rute (`pnpm cli formats`): 36 bawaan, dan 40 audio/video yang butuh FFmpeg. Semua punya tes dengan file nyata.
+- FFmpeg yang diuji hanya Homebrew 9.1.
 - Arsip buatan `zip`, `ditto`, dan `tar` macOS bisa diekstrak; hasil kita bisa dibaca `unzip` dan `tar`.
 - CSV 500.000 baris (22 MB): ke JSON 0,5 detik, ke YAML 2,2 detik, puncak RAM sekitar 1,1 GB.
 - `.app` 9,5 MB, belum ditandatangani.
+- App asli (M4): mengaktifkan FFmpeg, konversi MOV dan FLAC, progres, dan keluar di tengah konversi tanpa file atau
+  proses sisa. Tombol "Pilih file FFmpeg" belum dicoba tangan.
 - App asli (M3): lima jenis file sekaligus, preset, riwayat, ganti bahasa dan tema.
 - App asli (M2): konversi batch, file palsu, batal, coba ulang, dan keluar di tengah proses tanpa file sisa. Dijalankan
   dengan skrip di dalam app, jadi dialog pilih file/folder, drag & drop, dan "Buka lokasi" belum dicoba tangan.
@@ -19,6 +22,7 @@ Terakhir diperbarui: 23 Desember 2026, akhir M3.
 
 ## Belum diputuskan
 
+- Apakah FFmpeg dibundel (butuh build LGPL sendiri dan tinjauan paten codec).
 - Lisensi final (usulan Apache-2.0), package ID final, cara build Windows.
 
 ## Batas yang diketahui
@@ -34,6 +38,10 @@ Terakhir diperbarui: 23 Desember 2026, akhir M3.
 - YAML: tag khusus, multi-dokumen, dan key ganda ditolak; komentar dan anchor hilang.
 - HTML dari Markdown: HTML mentah jadi teks biasa dan script diblokir, tapi gambar dari internet tetap dimuat browser
   saat halamannya dibuka. HTML belum bisa jadi sumber konversi.
+- Kalau app atau CLI dimatikan paksa saat konversi media, FFmpeg tetap jalan sampai filenya selesai.
+- Video: hanya trek suara pertama yang ikut; subtitle, chapter, dan gambar sampul tidak ikut. HDR jadi SDR tanpa
+  penyesuaian warna. Semua itu diberi catatan, kecuali chapter.
+- H.264 lewat VideoToolbox (dipakai kalau FFmpeg tidak punya x264) sudah dicoba tangan, tapi belum ada tes otomatisnya.
 - Riwayat hanya mencatat pekerjaan dari app, bukan CLI. Bantuan (`--help`) CLI hanya bahasa Indonesia.
 - Gambar animasi hanya diambil satu frame; metadata EXIF selalu dihapus.
 - Setiap perubahan mengirim seluruh daftar ke UI. Belum diukur untuk daftar ribuan file.

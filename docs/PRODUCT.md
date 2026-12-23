@@ -14,7 +14,7 @@ upload, jadi "file tidak diupload" bukan pembeda.
 | Otomasi/script | Tidak disebut | CLI dengan output JSON |
 | Hasil | Diunduh satu per satu atau ZIP | Langsung ke folder tujuan |
 | Source terbuka | Tidak disebut | Direncanakan |
-| Cakupan saat ini | Klaim 60+ format dan tool | 15 format, ditambah folder |
+| Cakupan saat ini | Klaim 60+ format dan tool | 15 format dan folder; 9 format audio/video dengan FFmpeg |
 
 Ide yang layak diambil: HEIC ke JPG, hapus EXIF/GPS, gabung/pisah PDF, kompres gambar dan video.
 Fitur ditulis sendiri; teks, tampilan, dan aset situs itu tidak disalin.

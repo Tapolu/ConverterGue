@@ -1,9 +1,17 @@
-use std::{path::PathBuf, process::ExitCode};
+use std::{
+    io::IsTerminal,
+    path::PathBuf,
+    process::ExitCode,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use clap::{Args, Parser, Subcommand};
 use convertergue_core::{
-    CancelToken, ConvertError, Detection, Format, Lang, Options, Outcome, PackRequest, Request,
-    Store, convert, detect, pack, routes, set_lang,
+    CancelToken, ConvertError, Detection, Engine, Format, Lang, MediaEngine, Options, Outcome,
+    PackRequest, Request, Store, VideoQuality, convert, detect, pack, routes, set_lang,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -87,12 +95,27 @@ enum Command {
         #[command(subcommand)]
         action: PresetAction,
     },
+    /// Aktifkan FFmpeg untuk audio dan video, bersama dengan app desktop
+    Engine {
+        #[command(subcommand)]
+        action: EngineAction,
+    },
     /// Tampilkan riwayat konversi dari app desktop
     History {
         /// Hapus semua riwayat
         #[arg(long)]
         clear: bool,
     },
+}
+
+#[derive(Subcommand)]
+enum EngineAction {
+    /// Tampilkan FFmpeg yang aktif
+    Status,
+    /// Pakai FFmpeg di lokasi ini, atau yang ditemukan di lokasi umum
+    Use { path: Option<PathBuf> },
+    /// Berhenti memakai FFmpeg; programnya tidak dihapus
+    Remove,
 }
 
 #[derive(Subcommand)]
@@ -116,10 +139,10 @@ struct OptionArgs {
     /// Kualitas JPEG 1-100 (bawaan 85)
     #[arg(long)]
     quality: Option<u8>,
-    /// Lebar maksimum gambar dalam piksel; proporsi tetap, tidak pernah diperbesar
+    /// Lebar maksimum gambar atau video dalam piksel; proporsi tetap, tidak pernah diperbesar
     #[arg(long)]
     width: Option<u32>,
-    /// Tinggi maksimum gambar dalam piksel
+    /// Tinggi maksimum gambar atau video dalam piksel
     #[arg(long)]
     height: Option<u32>,
     /// Pemisah kolom CSV (bawaan koma)
@@ -128,6 +151,12 @@ struct OptionArgs {
     /// Beri awalan ' pada sel CSV yang bisa dibaca spreadsheet sebagai rumus
     #[arg(long)]
     safe_csv: bool,
+    /// Kualitas video: small, medium, high (bawaan: disalin kalau bisa, selain itu medium)
+    #[arg(long, value_parser = parse_video_quality)]
+    video_quality: Option<VideoQuality>,
+    /// Bitrate suara 32-320 kbps untuk MP3, OGG, dan M4A
+    #[arg(long)]
+    audio_kbps: Option<u32>,
 }
 
 impl OptionArgs {
@@ -139,7 +168,18 @@ impl OptionArgs {
             height: self.height.or(base.height),
             delimiter: self.delimiter.or(base.delimiter),
             safe_csv: self.safe_csv.then_some(true).or(base.safe_csv),
+            video_quality: self.video_quality.or(base.video_quality),
+            audio_kbps: self.audio_kbps.or(base.audio_kbps),
         }
+    }
+}
+
+fn parse_video_quality(s: &str) -> Result<VideoQuality, String> {
+    match s {
+        "small" => Ok(VideoQuality::Small),
+        "medium" => Ok(VideoQuality::Medium),
+        "high" => Ok(VideoQuality::High),
+        _ => Err("pilihan: small, medium, high".to_owned()),
     }
 }
 
@@ -196,6 +236,16 @@ fn convert_all(
     options: Options,
     rename_on_conflict: bool,
 ) -> ExitCode {
+    // FFmpeg hanya dibuka kalau memang dibutuhkan.
+    let media = if target.is_audio() || target.is_video() {
+        Store::open_default().and_then(|store| store.media_engine())
+    } else {
+        Ok(None)
+    };
+    let media = match media {
+        Ok(engine) => engine.map(Arc::new),
+        Err(e) => return print(as_json, "", Err::<(), _>(e), |_| {}),
+    };
     let results = files.into_iter().map(|input| {
         let request = Request {
             input: input.clone(),
@@ -203,10 +253,59 @@ fn convert_all(
             target,
             options: options.clone(),
             rename_on_conflict,
+            media: media.clone(),
         };
-        (input, convert(&request, &CancelToken::default()))
+        (input, with_progress(|token| convert(&request, token)))
     });
     report(as_json, results.collect(), show_outcome)
+}
+
+/// Menampilkan persen di stderr, hanya kalau dilihat langsung di terminal.
+fn with_progress<T>(run: impl FnOnce(&CancelToken) -> T) -> T {
+    if !std::io::stderr().is_terminal() {
+        return run(&CancelToken::default());
+    }
+    let shown = Arc::new(AtomicBool::new(false));
+    let seen = shown.clone();
+    let result = run(&CancelToken::with_progress(move |percent| {
+        seen.store(true, Ordering::Relaxed);
+        eprint!("\r{percent}%");
+    }));
+    if shown.load(Ordering::Relaxed) {
+        eprint!("\r    \r");
+    }
+    result
+}
+
+fn engine(as_json: bool, action: EngineAction) -> ExitCode {
+    let result = Store::open_default().and_then(|store| {
+        match action {
+            EngineAction::Status => {}
+            EngineAction::Remove => store.set_media_path(None)?,
+            EngineAction::Use { path } => {
+                let path = match path {
+                    // Path relatif tidak berlaku lagi saat dibuka dari folder lain.
+                    Some(path) => Some(std::path::absolute(path)?),
+                    None => MediaEngine::find(),
+                };
+                let engine = MediaEngine::open(&path.unwrap_or_default())?;
+                store.set_media_path(Some(engine.path()))?;
+            }
+        }
+        store.media_engine()
+    });
+    let result = result.map(|engine| {
+        engine.map(|e| json!({ "path": e.path(), "version": e.version(), "license": e.license() }))
+    });
+    print(as_json, "engine", result, |engine| match engine {
+        Some(e) => println!(
+            "FFmpeg {} ({}) {}",
+            e["version"].as_str().unwrap_or_default(),
+            e["license"].as_str().unwrap_or_default(),
+            e["path"].as_str().unwrap_or_default()
+        ),
+        None => println!("FFmpeg belum aktif. Aktifkan dengan: convertergue engine use"),
+    })
 }
 
 fn show_outcome(_: &PathBuf, o: &Outcome) {
@@ -269,7 +368,13 @@ fn main() -> ExitCode {
                 );
             } else {
                 for r in routes() {
-                    println!("{:<6} -> {:<6} {}", r.input.id(), r.output.id(), r.note);
+                    let engine = if r.engine == Engine::Ffmpeg {
+                        " [FFmpeg]"
+                    } else {
+                        ""
+                    };
+                    let (from, to) = (r.input.id(), r.output.id());
+                    println!("{from:<6} -> {to:<6} {}{engine}", r.note);
                 }
             }
             ExitCode::SUCCESS
@@ -347,6 +452,7 @@ fn main() -> ExitCode {
             report(cli.json, vec![(first, done)], show_outcome)
         }
         Command::Preset { action } => preset(cli.json, action),
+        Command::Engine { action } => engine(cli.json, action),
         Command::History { clear } => {
             let result = Store::open_default().and_then(|store| {
                 if clear {

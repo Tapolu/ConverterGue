@@ -44,7 +44,8 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
   const targets = commonTargets(jobs);
   const usable = presets.filter((p) => jobs.some((j) => j.routes.some((r) => r.output === p.target)));
   const packable = jobs.filter((j) => !isPackJob(j));
-  const inputs = [...new Set(routes.map((r) => r.input))].filter((f) => f !== "folder");
+  const builtIn = routes.filter((r) => r.engine !== "ffmpeg" && r.input !== "folder");
+  const inputs = [...new Set(builtIn.map((r) => r.input))];
   const archives = routes.filter((r) => r.operation === "pack").map((r) => r.output);
 
   const start = () => {
@@ -76,7 +77,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
             </div>
             {inputs.length > 0 && (
               <p className={`max-w-lg ${muted}`}>
-                {inputs.map((f) => formatLabel(t, f)).join(", ")}. {t.local}
+                {inputs.map((f) => formatLabel(t, f)).join(", ")}. {t.mediaHint} {t.local}
               </p>
             )}
           </div>

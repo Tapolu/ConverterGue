@@ -95,3 +95,29 @@ fn archives_presets_and_language() {
     let (code, text) = run(&["--json", "history", "--clear"]);
     assert!(code == 0 && text.contains("\"history\": []"), "{text}");
 }
+
+#[test]
+fn media_needs_an_approved_engine() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_convertergue"))
+            .current_dir(dir.path())
+            .env("CONVERTERGUE_DATA_DIR", dir.path().join("data"))
+            .args(args)
+            .output()
+            .unwrap();
+        let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+        (out.status.code().unwrap(), v)
+    };
+    std::fs::write(dir.path().join("a.flac"), "fLaC").unwrap();
+    let (code, v) = run(&["--json", "engine", "status"]);
+    assert_eq!((code, &v["engine"]), (0, &Value::Null));
+    let (code, v) = run(&["--json", "convert", "a.flac", "--to", "mp3"]);
+    assert_eq!(code, 1);
+    assert_eq!(v["results"][0]["error"]["code"], "ENGINE_MISSING");
+    let (code, v) = run(&["--json", "engine", "use", "/bin/ls"]);
+    assert_eq!(
+        (code, &v["error"]["code"]),
+        (1, &Value::from("ENGINE_MISSING"))
+    );
+}

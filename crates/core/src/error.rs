@@ -16,6 +16,8 @@ pub enum ErrorCode {
     LimitExceeded,
     CorruptInput,
     OutputInvalid,
+    /// Butuh FFmpeg yang belum diaktifkan atau tidak punya encoder-nya.
+    EngineMissing,
     Cancelled,
     InternalError,
 }

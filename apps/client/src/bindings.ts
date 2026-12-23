@@ -1,8 +1,8 @@
 // Dibuat otomatis oleh `pnpm bindings`. Jangan diedit.
 
-export type Format = "png" | "jpeg" | "webp" | "bmp" | "json" | "csv" | "toml" | "yaml" | "txt" | "md" | "html" | "zip" | "tar" | "tar.gz" | "gz" | "folder";
+export type Format = "png" | "jpeg" | "webp" | "bmp" | "json" | "csv" | "toml" | "yaml" | "txt" | "md" | "html" | "zip" | "tar" | "tar.gz" | "gz" | "mp3" | "wav" | "flac" | "ogg" | "m4a" | "mp4" | "mov" | "webm" | "mkv" | "folder";
 
-export type ErrorCode = "UNSUPPORTED_FORMAT" | "UNSUPPORTED_STRUCTURE" | "FORMAT_MISMATCH" | "INVALID_OPTIONS" | "PERMISSION_DENIED" | "NOT_FOUND" | "OUTPUT_EXISTS" | "INSUFFICIENT_DISK" | "LIMIT_EXCEEDED" | "CORRUPT_INPUT" | "OUTPUT_INVALID" | "CANCELLED" | "INTERNAL_ERROR";
+export type ErrorCode = "UNSUPPORTED_FORMAT" | "UNSUPPORTED_STRUCTURE" | "FORMAT_MISMATCH" | "INVALID_OPTIONS" | "PERMISSION_DENIED" | "NOT_FOUND" | "OUTPUT_EXISTS" | "INSUFFICIENT_DISK" | "LIMIT_EXCEEDED" | "CORRUPT_INPUT" | "OUTPUT_INVALID" | "ENGINE_MISSING" | "CANCELLED" | "INTERNAL_ERROR";
 
 export type ConvertError = { code: ErrorCode, message: string, };
 
@@ -16,7 +16,7 @@ bytes: number,
  */
 extensionMatches: boolean, };
 
-export type Engine = "native-image" | "native-data" | "native-text" | "native-archive";
+export type Engine = "native-image" | "native-data" | "native-text" | "native-archive" | "ffmpeg";
 
 export type Operation = "convert" | "extract" | "pack";
 
@@ -28,7 +28,13 @@ lossy: boolean, note: string, };
 
 export type JobState = "ready" | "unsupported" | "queued" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
 
-export type Job = { id: number, name: string, detection: Detection | null, routes: Array<Route>, state: JobState, target: Format | null, error: ConvertError | null, outputName: string | null, outputBytes: number | null, warnings: Array<string>, };
+export type Job = { id: number, name: string, detection: Detection | null, routes: Array<Route>, state: JobState, target: Format | null, 
+/**
+ * Persen selesai, kalau mesinnya bisa melaporkan.
+ */
+progress: number | null, error: ConvertError | null, outputName: string | null, outputBytes: number | null, warnings: Array<string>, };
+
+export type VideoQuality = "small" | "medium" | "high";
 
 export type Options = { 
 /**
@@ -36,11 +42,11 @@ export type Options = {
  */
 quality?: number, 
 /**
- * Lebar maksimum gambar. Proporsi dijaga dan gambar tidak pernah diperbesar.
+ * Lebar maksimum gambar atau video. Proporsi dijaga dan gambar tidak pernah diperbesar.
  */
 width?: number, 
 /**
- * Tinggi maksimum gambar.
+ * Tinggi maksimum gambar atau video.
  */
 height?: number, 
 /**
@@ -50,7 +56,15 @@ delimiter?: string,
 /**
  * Tambahkan kutip tunggal di depan sel CSV yang bisa dibaca spreadsheet sebagai rumus.
  */
-safeCsv?: boolean, };
+safeCsv?: boolean, 
+/**
+ * Kualitas video. Kosong: disalin tanpa encode ulang kalau bisa, selain itu `medium`.
+ */
+videoQuality?: VideoQuality, 
+/**
+ * Bitrate suara 32-320 kbps. Kosong: disalin kalau bisa, selain itu bawaan per format.
+ */
+audioKbps?: number, };
 
 export type Lang = "id" | "en";
 

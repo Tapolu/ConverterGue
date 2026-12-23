@@ -22,6 +22,7 @@ fn run(input: &Path, target: Format, options: Options) -> Result<Outcome, Conver
             target,
             options,
             rename_on_conflict: true,
+            media: None,
         },
         &CancelToken::default(),
     );

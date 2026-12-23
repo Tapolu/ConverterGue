@@ -13,6 +13,7 @@ pnpm cli extract paket.zip
 ```
 
 Yang jalan sekarang: gambar (PNG, JPEG, WebP, BMP), data (JSON, CSV, YAML, TOML), teks (Markdown, TXT ke HTML),
-dan arsip (ZIP, TAR, TAR.GZ, GZ). Daftar pasangannya ada di `pnpm cli formats`.
+dan arsip (ZIP, TAR, TAR.GZ, GZ). Audio dan video butuh FFmpeg yang dipasang sendiri; aktifkan dengan
+`pnpm cli engine use` atau di Pengaturan. Daftar pasangannya ada di `pnpm cli formats`.
 App desktop: `pnpm app`. Butuh Rust (via rustup), Node 26, pnpm, dan
 [prasyarat Tauri 2](https://v2.tauri.app/start/prerequisites/).

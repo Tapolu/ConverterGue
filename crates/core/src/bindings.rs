@@ -19,6 +19,7 @@ fn typescript_bindings_are_current() {
         Route::decl(&cfg),
         JobState::decl(&cfg),
         Job::decl(&cfg),
+        VideoQuality::decl(&cfg),
         Options::decl(&cfg),
         Lang::decl(&cfg),
         Theme::decl(&cfg),

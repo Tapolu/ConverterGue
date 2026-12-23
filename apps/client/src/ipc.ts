@@ -9,6 +9,14 @@ export interface AppInfo {
   storageError: string | null;
 }
 
+export interface MediaStatus {
+  path: string | null;
+  version: string | null;
+  license: string | null;
+  found: string | null;
+  error: string | null;
+}
+
 export interface StartRequest {
   id: number;
   target: Format;
@@ -24,6 +32,11 @@ export const deletePreset = (id: number) => invoke<void>("delete_preset", { id }
 export const getHistory = () => invoke<HistoryItem[]>("history");
 export const clearHistory = () => invoke<void>("clear_history");
 export const revealHistory = (id: number) => invoke<void>("reveal_history", { id });
+
+export const getMediaStatus = () => invoke<MediaStatus>("media_status");
+export const enableFoundMedia = () => invoke<void>("use_found_media");
+export const pickMedia = () => invoke<void>("pick_media");
+export const removeMedia = () => invoke<void>("remove_media");
 
 export const getSnapshot = () => invoke<Snapshot>("snapshot");
 export const pickFiles = (folders = false) => invoke<void>("pick_files", { folders });

@@ -4,6 +4,7 @@ use crate::{
     ConvertError, ErrorCode, Format,
     Format::*,
     lang::{Text, tr},
+    media::VideoQuality,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -14,6 +15,8 @@ pub enum Engine {
     NativeData,
     NativeText,
     NativeArchive,
+    /// FFmpeg milik pengguna; rutenya hanya ada kalau sudah diaktifkan.
+    Ffmpeg,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -71,6 +74,30 @@ const fn archive(input: Format, output: Format, note: Text) -> Route {
     route(Engine::NativeArchive, input, output, true, note)
 }
 
+const fn media(input: Format, output: Format, lossy: bool, note: Text) -> Route {
+    route(Engine::Ffmpeg, input, output, lossy, note)
+}
+
+const LOSSY_AUDIO: Text = Text {
+    id: "Kompresi lossy, kecuali codec-nya sudah cocok",
+    en: "Lossy compression, unless the codec already matches",
+};
+const LOSSLESS_AUDIO: Text = Text {
+    id: "Suara tetap; ukuran bisa jauh lebih besar",
+    en: "Sound unchanged; the file can be much larger",
+};
+const FROM_VIDEO: Text = Text {
+    id: "Mengambil suara dari video",
+    en: "Takes the sound from the video",
+};
+const TO_MP4: Text = Text {
+    id: "Video H.264, suara AAC; subtitle dan metadata tidak ikut",
+    en: "H.264 video, AAC audio; subtitles and metadata are not kept",
+};
+const TO_WEBM: Text = Text {
+    id: "Video VP9, suara Opus; prosesnya lama; subtitle dan metadata tidak ikut",
+    en: "VP9 video, Opus audio; slow; subtitles and metadata are not kept",
+};
 const TO_JPEG: Text = Text {
     id: "Kompresi lossy; transparansi jadi putih; EXIF dihapus",
     en: "Lossy compression; transparency becomes white; EXIF removed",
@@ -177,6 +204,46 @@ const ROUTES: &[Route] = &[
     archive(Folder, Zip, PACK),
     archive(Folder, Tar, PACK),
     archive(Folder, TarGz, PACK),
+    media(Mp3, Wav, false, LOSSLESS_AUDIO),
+    media(Mp3, Flac, false, LOSSLESS_AUDIO),
+    media(Mp3, Ogg, true, LOSSY_AUDIO),
+    media(Mp3, M4a, true, LOSSY_AUDIO),
+    media(Wav, Mp3, true, LOSSY_AUDIO),
+    media(Wav, Flac, false, LOSSLESS_AUDIO),
+    media(Wav, Ogg, true, LOSSY_AUDIO),
+    media(Wav, M4a, true, LOSSY_AUDIO),
+    media(Flac, Mp3, true, LOSSY_AUDIO),
+    media(Flac, Wav, false, LOSSLESS_AUDIO),
+    media(Flac, Ogg, true, LOSSY_AUDIO),
+    media(Flac, M4a, true, LOSSY_AUDIO),
+    media(Ogg, Mp3, true, LOSSY_AUDIO),
+    media(Ogg, Wav, false, LOSSLESS_AUDIO),
+    media(Ogg, Flac, false, LOSSLESS_AUDIO),
+    media(Ogg, M4a, true, LOSSY_AUDIO),
+    media(M4a, Mp3, true, LOSSY_AUDIO),
+    media(M4a, Wav, false, LOSSLESS_AUDIO),
+    media(M4a, Flac, false, LOSSLESS_AUDIO),
+    media(M4a, Ogg, true, LOSSY_AUDIO),
+    media(Mp4, Mp4, true, TO_MP4),
+    media(Mp4, Webm, true, TO_WEBM),
+    media(Mp4, Mp3, true, FROM_VIDEO),
+    media(Mp4, M4a, true, FROM_VIDEO),
+    media(Mp4, Wav, true, FROM_VIDEO),
+    media(Mov, Mp4, true, TO_MP4),
+    media(Mov, Webm, true, TO_WEBM),
+    media(Mov, Mp3, true, FROM_VIDEO),
+    media(Mov, M4a, true, FROM_VIDEO),
+    media(Mov, Wav, true, FROM_VIDEO),
+    media(Webm, Mp4, true, TO_MP4),
+    media(Webm, Webm, true, TO_WEBM),
+    media(Webm, Mp3, true, FROM_VIDEO),
+    media(Webm, M4a, true, FROM_VIDEO),
+    media(Webm, Wav, true, FROM_VIDEO),
+    media(Mkv, Mp4, true, TO_MP4),
+    media(Mkv, Webm, true, TO_WEBM),
+    media(Mkv, Mp3, true, FROM_VIDEO),
+    media(Mkv, M4a, true, FROM_VIDEO),
+    media(Mkv, Wav, true, FROM_VIDEO),
 ];
 
 pub fn routes() -> &'static [Route] {
@@ -216,10 +283,10 @@ pub struct Options {
     /// Kualitas JPEG 1-100 (bawaan 85).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<u8>,
-    /// Lebar maksimum gambar. Proporsi dijaga dan gambar tidak pernah diperbesar.
+    /// Lebar maksimum gambar atau video. Proporsi dijaga dan gambar tidak pernah diperbesar.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub width: Option<u32>,
-    /// Tinggi maksimum gambar.
+    /// Tinggi maksimum gambar atau video.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub height: Option<u32>,
     /// Pemisah kolom CSV, satu karakter ASCII (bawaan koma).
@@ -228,6 +295,12 @@ pub struct Options {
     /// Tambahkan kutip tunggal di depan sel CSV yang bisa dibaca spreadsheet sebagai rumus.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub safe_csv: Option<bool>,
+    /// Kualitas video. Kosong: disalin tanpa encode ulang kalau bisa, selain itu `medium`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub video_quality: Option<VideoQuality>,
+    /// Bitrate suara 32-320 kbps. Kosong: disalin kalau bisa, selain itu bawaan per format.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audio_kbps: Option<u32>,
 }
 
 impl Options {
@@ -245,16 +318,43 @@ impl Options {
             }
         }
         if self.width.is_some() || self.height.is_some() {
-            if route.engine != Engine::NativeImage {
+            if route.engine != Engine::NativeImage && !route.output.is_video() {
                 return invalid(tr!(
-                    "ukuran hanya berlaku untuk gambar",
-                    "size only applies to images"
+                    "ukuran hanya berlaku untuk gambar dan video",
+                    "size only applies to images and video"
                 ));
             }
             if self.width == Some(0) || self.height == Some(0) {
                 return invalid(tr!(
                     "ukuran minimal 1 piksel",
                     "size must be at least 1 pixel"
+                ));
+            }
+            // H.264 butuh sisi genap, jadi 1 piksel tidak mungkin.
+            if route.output.is_video() && (self.width == Some(1) || self.height == Some(1)) {
+                return invalid(tr!(
+                    "ukuran video minimal 2 piksel",
+                    "video size must be at least 2 pixels"
+                ));
+            }
+        }
+        if self.video_quality.is_some() && !route.output.is_video() {
+            return invalid(tr!(
+                "kualitas video hanya berlaku untuk hasil video",
+                "video quality only applies to video output"
+            ));
+        }
+        if let Some(kbps) = self.audio_kbps {
+            if !matches!(route.output, Mp3 | Ogg | M4a) {
+                return invalid(tr!(
+                    "bitrate hanya berlaku untuk hasil MP3, OGG, dan M4A",
+                    "bitrate only applies to MP3, OGG, and M4A output"
+                ));
+            }
+            if !(32..=320).contains(&kbps) {
+                return invalid(tr!(
+                    "bitrate harus 32-320 kbps",
+                    "bitrate must be 32-320 kbps"
                 ));
             }
         }
