@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Snapshot } from "./bindings";
-import { type AppInfo, errorMessage, getAppInfo, getSnapshot, onDragging, onSnapshot } from "./ipc";
+import type { Preset, Snapshot } from "./bindings";
+import { type AppInfo, errorMessage, getAppInfo, getPresets, getSnapshot, onDragging, onSnapshot } from "./ipc";
 
-/** Status antrean dari Rust. UI tidak menyimpan salinan status sendiri. */
+/** Data dari Rust. UI tidak menyimpan salinan status sendiri. */
 export function useQueue() {
   const [info, setInfo] = useState<AppInfo>();
+  const [presets, setPresets] = useState<Preset[]>([]);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string>();
+
+  /** Membaca ulang pengaturan dan preset. */
+  const reload = useCallback(async () => {
+    const [nextInfo, nextPresets] = await Promise.all([getAppInfo(), getPresets()]);
+    setInfo(nextInfo);
+    setPresets(nextPresets);
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -18,13 +26,13 @@ export function useQueue() {
     const listeners = [onSnapshot(apply), onDragging((d) => live && setDragging(d))];
     // Ambil keadaan awal setelah listener siap, supaya tidak ada perubahan yang terlewat.
     Promise.all(listeners).then(getSnapshot).then(apply).catch(fail);
-    getAppInfo().then((i) => live && setInfo(i), fail);
+    reload().catch(fail);
 
     return () => {
       live = false;
       for (const l of listeners) l.then((stop) => stop(), () => {});
     };
-  }, []);
+  }, [reload]);
 
   /** Menjalankan aksi dan menampilkan error-nya kalau gagal. */
   const run = useCallback((action: Promise<unknown>) => {
@@ -32,5 +40,7 @@ export function useQueue() {
     action.catch((e: unknown) => setError(errorMessage(e)));
   }, []);
 
-  return { info, snapshot, dragging, error, run };
+  return { info, presets, snapshot, dragging, error, run, reload };
 }
+
+export type Run = ReturnType<typeof useQueue>["run"];

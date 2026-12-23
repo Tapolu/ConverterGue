@@ -1,17 +1,7 @@
-import type { Format, Job, JobState } from "./bindings";
+import type { Format, Job } from "./bindings";
+import { formatLabel, targetLabel, useT } from "./i18n";
 import { formatBytes, isActive } from "./jobs";
-import { button, field, muted } from "./ui";
-
-const STATE: Record<JobState, string> = {
-  ready: "Siap",
-  unsupported: "Tidak didukung",
-  queued: "Menunggu",
-  running: "Memproses…",
-  cancelling: "Membatalkan…",
-  completed: "Selesai",
-  failed: "Gagal",
-  cancelled: "Dibatalkan",
-};
+import { button, field, link, muted } from "./ui";
 
 interface Props {
   job: Job;
@@ -23,6 +13,7 @@ interface Props {
 }
 
 export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: Props) {
+  const t = useT();
   const active = isActive(job);
   const bad = job.state === "failed" || job.state === "unsupported";
   const note = job.routes.find((r) => r.output === target)?.note;
@@ -35,8 +26,9 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
         </p>
         {job.detection && (
           <p className={muted}>
-            {job.detection.format.toUpperCase()}, {formatBytes(job.detection.bytes)}
-            {!job.detection.extensionMatches && ", ekstensi tidak sesuai isi"}
+            {formatLabel(t, job.detection.format)}
+            {job.detection.format !== "folder" && `, ${formatBytes(job.detection.bytes, t.locale)}`}
+            {!job.detection.extensionMatches && `, ${t.mismatch}`}
           </p>
         )}
       </div>
@@ -45,17 +37,17 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
         {job.routes.length > 0 && (
           <select
             className={field}
-            aria-label={`Format tujuan untuk ${job.name}`}
+            aria-label={t.targetFor(job.name)}
             value={target ?? ""}
             disabled={active}
             onChange={(e) => onTarget(e.target.value as Format)}
           >
             <option value="" disabled>
-              Pilih tujuan
+              {t.chooseTarget}
             </option>
             {job.routes.map((r) => (
               <option key={r.output} value={r.output}>
-                {r.output.toUpperCase()}
+                {targetLabel(t, r.output)}
               </option>
             ))}
           </select>
@@ -64,15 +56,15 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
           <button
             type="button"
             className={button}
-            aria-label={`Batalkan ${job.name}`}
+            aria-label={t.cancelJobLabel(job.name)}
             disabled={job.state === "cancelling"}
             onClick={onCancel}
           >
-            Batalkan
+            {t.cancelJob}
           </button>
         ) : (
-          <button type="button" className={button} aria-label={`Hapus ${job.name} dari daftar`} onClick={onRemove}>
-            Hapus
+          <button type="button" className={button} aria-label={t.removeLabel(job.name)} onClick={onRemove}>
+            {t.remove}
           </button>
         )}
       </div>
@@ -80,29 +72,29 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
       <div className="col-span-2 flex flex-wrap items-center gap-x-3 text-sm">
         {job.state !== "ready" && (
           <span className={bad ? "font-medium text-red-700 dark:text-red-400" : "font-medium"}>
-            {STATE[job.state]}
+            {t.state[job.state]}
           </span>
         )}
         {job.error && <span>{job.error.message}</span>}
         {job.state === "completed" && job.outputBytes !== null && (
           <>
             <span className="min-w-0 truncate">
-              {job.outputName}, {formatBytes(job.outputBytes)}
+              {job.outputName}, {formatBytes(job.outputBytes, t.locale)}
             </span>
             <button
               type="button"
-              className="underline underline-offset-2"
-              aria-label={`Buka lokasi ${job.outputName}`}
+              className={link}
+              aria-label={t.revealLabel(job.outputName ?? "")}
               onClick={onReveal}
             >
-              Buka lokasi
+              {t.reveal}
             </button>
           </>
         )}
         {job.state === "ready" && note && <span className={muted}>{note}</span>}
         {job.warnings.map((w) => (
           <span key={w} className={muted}>
-            Catatan: {w}
+            {t.note} {w}
           </span>
         ))}
       </div>

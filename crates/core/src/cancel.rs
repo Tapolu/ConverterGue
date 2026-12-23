@@ -6,7 +6,7 @@ use std::{
     },
 };
 
-use crate::{ConvertError, ErrorCode};
+use crate::{ConvertError, ErrorCode, lang::tr};
 
 /// Penanda batal yang bisa dibagi antar thread.
 #[derive(Debug, Clone, Default)]
@@ -23,7 +23,10 @@ impl CancelToken {
 
     pub(crate) fn check(&self) -> Result<(), ConvertError> {
         if self.is_cancelled() {
-            Err(ConvertError::new(ErrorCode::Cancelled, "dibatalkan"))
+            Err(ConvertError::new(
+                ErrorCode::Cancelled,
+                tr!("dibatalkan", "cancelled"),
+            ))
         } else {
             Ok(())
         }

@@ -6,9 +6,13 @@ Konverter file yang jalan di komputer sendiri, tanpa upload dan tanpa akun. Masi
 pnpm install
 pnpm cli formats
 pnpm cli convert foto.png --to jpeg --quality 85
+pnpm cli convert foto.png --to png --width 1600
 pnpm cli convert data.json --to csv --json
+pnpm cli pack catatan.md folder --to zip --name paket
+pnpm cli extract paket.zip
 ```
 
-Yang jalan sekarang: PNG, JPEG, WebP, BMP, serta JSON, CSV, dan TOML untuk pasangan tertentu.
+Yang jalan sekarang: gambar (PNG, JPEG, WebP, BMP), data (JSON, CSV, YAML, TOML), teks (Markdown, TXT ke HTML),
+dan arsip (ZIP, TAR, TAR.GZ, GZ). Daftar pasangannya ada di `pnpm cli formats`.
 App desktop: `pnpm app`. Butuh Rust (via rustup), Node 26, pnpm, dan
 [prasyarat Tauri 2](https://v2.tauri.app/start/prerequisites/).

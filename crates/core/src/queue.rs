@@ -5,14 +5,14 @@ use std::{
     time::Duration,
 };
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{
-    CancelToken, ConvertError, Detection, ErrorCode, Format, Options, Outcome, Request, Route,
-    convert, detect, find_route, routes,
+    CancelToken, ConvertError, Detection, ErrorCode, Format, Options, Outcome, PackRequest,
+    Request, Route, Store, convert, detect, find_route, lang::tr, pack, routes, store::Finished,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
 pub enum JobState {
@@ -65,9 +65,16 @@ pub struct Snapshot {
     pub jobs: Vec<Job>,
 }
 
+#[derive(Clone)]
+enum Source {
+    One(PathBuf),
+    /// Pekerjaan memaketkan beberapa sumber jadi satu arsip.
+    Pack(Vec<PathBuf>),
+}
+
 struct Entry {
     job: Job,
-    path: PathBuf,
+    source: Source,
     /// Folder tujuan saat konversi diminta; perubahan setelahnya tidak berpengaruh.
     output_dir: Option<PathBuf>,
     output: Option<PathBuf>,
@@ -89,6 +96,12 @@ impl State {
         self.entries.iter_mut().find(|e| e.job.id == id)
     }
 
+    /// `true` sekali saja, sampai worker yang berjalan selesai.
+    fn needs_worker(&mut self) -> bool {
+        let pending = self.entries.iter().any(|e| e.job.state == JobState::Queued);
+        pending && !std::mem::replace(&mut self.working, true)
+    }
+
     fn snapshot(&self) -> Snapshot {
         Snapshot {
             revision: self.revision,
@@ -107,6 +120,7 @@ struct Inner {
     state: Mutex<State>,
     idle: Condvar,
     notify: Notify,
+    store: Arc<Store>,
 }
 
 /// Antrean konversi: satu file diproses pada satu waktu, di thread terpisah.
@@ -115,11 +129,13 @@ pub struct Queue(Arc<Inner>);
 
 impl Queue {
     /// `notify` dipanggil setiap ada perubahan, bisa dari thread mana pun.
-    pub fn new(notify: impl Fn(Snapshot) + Send + Sync + 'static) -> Self {
+    /// Hasil tiap pekerjaan dicatat ke riwayat di `store`.
+    pub fn new(store: Arc<Store>, notify: impl Fn(Snapshot) + Send + Sync + 'static) -> Self {
         Self(Arc::new(Inner {
             state: Mutex::default(),
             idle: Condvar::new(),
             notify: Box::new(notify),
+            store,
         }))
     }
 
@@ -149,7 +165,8 @@ impl Queue {
         let found: Vec<_> = paths.into_iter().map(|p| (detect(&p), p)).collect();
         self.update(|state| {
             for (detected, path) in found {
-                if !state.entries.iter().any(|e| e.path == path) {
+                let listed = |e: &Entry| matches!(&e.source, Source::One(p) if *p == path);
+                if !state.entries.iter().any(listed) {
                     state.next_id += 1;
                     let entry = Entry::new(state.next_id, path, detected);
                     state.entries.push(entry);
@@ -185,24 +202,62 @@ impl Queue {
                     Some(entry) => entry.enqueue(target, options, dir.clone()),
                     None => Err(ConvertError::new(
                         ErrorCode::NotFound,
-                        "file sudah tidak ada di daftar",
+                        tr!(
+                            "file sudah tidak ada di daftar",
+                            "the file is no longer in the list"
+                        ),
                     )),
                 };
                 result = result.and(queued);
             }
-            let pending = state
+            (state.needs_worker(), result)
+        });
+        self.spawn_if(spawn);
+        result
+    }
+
+    /// Memaketkan file di daftar jadi satu arsip, sebagai pekerjaan baru.
+    pub fn pack(&self, ids: &[u64], target: Format) -> Result<(), ConvertError> {
+        find_route(Format::Folder, target)?;
+        let spawn = self.update(|state| {
+            let paths: Vec<_> = state
                 .entries
                 .iter()
-                .any(|e| e.job.state == JobState::Queued);
-            let spawn = pending && !state.working;
-            state.working |= pending;
-            (spawn, result)
-        });
+                .filter(|e| ids.contains(&e.job.id))
+                .filter_map(|e| match &e.source {
+                    Source::One(path) => Some(path.clone()),
+                    Source::Pack(_) => None,
+                })
+                .collect();
+            if paths.is_empty() {
+                return Err(ConvertError::new(
+                    ErrorCode::NotFound,
+                    tr!(
+                        "tidak ada file untuk dipaketkan",
+                        "there are no files to pack"
+                    ),
+                ));
+            }
+            state.next_id += 1;
+            let output_dir = state.output_dir.clone();
+            let entry = Entry::packing(state.next_id, paths, target, output_dir);
+            state.entries.push(entry);
+            Ok(state.needs_worker())
+        })?;
+        self.spawn_if(spawn);
+        Ok(())
+    }
+
+    fn spawn_if(&self, spawn: bool) {
         if spawn {
             let queue = self.clone();
             std::thread::spawn(move || queue.work());
         }
-        result
+    }
+
+    /// Mengirim snapshot baru tanpa perubahan data, misalnya setelah bahasa diganti.
+    pub fn refresh(&self) {
+        self.update(|_| ());
     }
 
     pub fn cancel(&self, ids: &[u64]) {
@@ -246,25 +301,56 @@ impl Queue {
     }
 
     fn work(&self) {
-        while let Some((id, request, cancel)) = self.next() {
+        while let Some((id, work, cancel)) = self.next() {
             // Codec yang panic tidak boleh menghentikan antrean.
-            let result = catch_unwind(AssertUnwindSafe(|| convert(&request, &cancel)))
-                .unwrap_or_else(|_| {
-                    Err(ConvertError::new(
-                        ErrorCode::InternalError,
+            let result = catch_unwind(AssertUnwindSafe(|| match &work {
+                Work::Convert(request) => convert(request, &cancel),
+                Work::Pack(request) => pack(request, &cancel),
+            }))
+            .unwrap_or_else(|_| {
+                Err(ConvertError::new(
+                    ErrorCode::InternalError,
+                    tr!(
                         "mesin konversi berhenti tiba-tiba",
-                    ))
-                });
+                        "the conversion engine stopped unexpectedly"
+                    ),
+                ))
+            });
+            // Dicatat sebelum status berubah, supaya riwayat sudah lengkap saat UI diberi tahu.
+            let recorded = self.record(id, &result);
             self.update(|state| {
                 if let Some(entry) = state.entry(id) {
                     entry.finish(result);
+                    if let Err(e) = recorded {
+                        entry.job.warnings.push(e.message);
+                    }
                 }
             });
         }
     }
 
+    fn record(&self, id: u64, result: &Result<Outcome, ConvertError>) -> Result<(), ConvertError> {
+        let Some((name, from, to)) = self.lock().entry(id).and_then(|e| {
+            let from = e.job.detection.as_ref().map(|d| d.format);
+            Some((e.job.name.clone(), from, e.job.target?))
+        }) else {
+            return Ok(());
+        };
+        let done = result.as_ref().ok();
+        let error = result.as_ref().err().map(|e| e.code);
+        self.0.store.record(&Finished {
+            name: &name,
+            from,
+            to,
+            state: state_after(result),
+            error: error.filter(|c| *c != ErrorCode::Cancelled),
+            output: done.map(|d| d.output.as_path()),
+            output_bytes: done.map(|d| d.output_bytes),
+        })
+    }
+
     /// Mengambil pekerjaan berikutnya, atau menandai worker selesai dalam lock yang sama.
-    fn next(&self) -> Option<(u64, Request, CancelToken)> {
+    fn next(&self) -> Option<(u64, Work, CancelToken)> {
         self.update(|state| {
             let queued = state.entries.iter_mut().find_map(|e| {
                 let target = e.job.target.filter(|_| e.job.state == JobState::Queued)?;
@@ -276,28 +362,86 @@ impl Queue {
                 return None;
             };
             entry.job.state = JobState::Running;
-            Some((
-                entry.job.id,
-                Request {
-                    input: entry.path.clone(),
-                    output_dir: entry.output_dir.clone(),
+            let output_dir = entry.output_dir.clone();
+            let work = match entry.source.clone() {
+                Source::One(input) => Work::Convert(Request {
+                    input,
+                    output_dir,
                     target,
                     options: entry.options.clone(),
                     rename_on_conflict: true,
-                },
-                entry.cancel.clone(),
-            ))
+                }),
+                Source::Pack(inputs) => Work::Pack(PackRequest {
+                    inputs,
+                    output_dir,
+                    name: None,
+                    target,
+                    rename_on_conflict: true,
+                }),
+            };
+            Some((entry.job.id, work, entry.cancel.clone()))
         })
     }
 }
 
+enum Work {
+    Convert(Request),
+    Pack(PackRequest),
+}
+
+fn state_after(result: &Result<Outcome, ConvertError>) -> JobState {
+    match result {
+        Ok(_) => JobState::Completed,
+        Err(e) if e.code == ErrorCode::Cancelled => JobState::Cancelled,
+        Err(_) => JobState::Failed,
+    }
+}
+
 impl Entry {
+    fn packing(id: u64, paths: Vec<PathBuf>, target: Format, output_dir: Option<PathBuf>) -> Self {
+        let name = format!("{}.{}", crate::convert::pack_name(&paths), target.id());
+        Self {
+            job: Job {
+                id,
+                name,
+                detection: None,
+                routes: Vec::new(),
+                state: JobState::Queued,
+                target: Some(target),
+                error: None,
+                output_name: None,
+                output_bytes: None,
+                warnings: Vec::new(),
+            },
+            source: Source::Pack(paths),
+            output_dir,
+            output: None,
+            options: Options::default(),
+            cancel: CancelToken::default(),
+        }
+    }
+
     fn new(id: u64, path: PathBuf, detected: Result<Detection, ConvertError>) -> Self {
-        let (state, detection, error) = match detected {
-            Ok(d) => (JobState::Ready, Some(d), None),
-            Err(e) => (JobState::Unsupported, None, Some(e)),
+        let (detection, mut error) = match detected {
+            Ok(d) => (Some(d), None),
+            Err(e) => (None, Some(e)),
         };
         let format = detection.as_ref().map(|d| d.format);
+        let routes: Vec<_> = routes()
+            .iter()
+            .filter(|r| Some(r.input) == format)
+            .copied()
+            .collect();
+        if let (Some(format), true) = (format, routes.is_empty()) {
+            error = Some(ConvertError::new(
+                ErrorCode::UnsupportedFormat,
+                tr!(
+                    "belum ada konversi dari {}",
+                    "no conversion from {} yet",
+                    format.id()
+                ),
+            ));
+        }
         Self {
             job: Job {
                 id,
@@ -307,19 +451,19 @@ impl Entry {
                     .to_string_lossy()
                     .into(),
                 detection,
-                routes: routes()
-                    .iter()
-                    .filter(|r| Some(r.input) == format)
-                    .copied()
-                    .collect(),
-                state,
+                state: if routes.is_empty() {
+                    JobState::Unsupported
+                } else {
+                    JobState::Ready
+                },
+                routes,
                 target: None,
                 error,
                 output_name: None,
                 output_bytes: None,
                 warnings: Vec::new(),
             },
-            path,
+            source: Source::One(path),
             output_dir: None,
             output: None,
             options: Options::default(),
@@ -339,7 +483,7 @@ impl Entry {
         let Some(detection) = &self.job.detection else {
             return Err(ConvertError::new(
                 ErrorCode::UnsupportedFormat,
-                "format file tidak dikenali",
+                tr!("format file tidak dikenali", "file format not recognized"),
             ));
         };
         options.validate(find_route(detection.format, target)?)?;
@@ -357,9 +501,9 @@ impl Entry {
     }
 
     fn finish(&mut self, result: Result<Outcome, ConvertError>) {
+        self.job.state = state_after(&result);
         match result {
             Ok(done) => {
-                self.job.state = JobState::Completed;
                 self.job.output_name = done
                     .output
                     .file_name()
@@ -368,11 +512,8 @@ impl Entry {
                 self.job.warnings = done.warnings;
                 self.output = Some(done.output);
             }
-            Err(e) if e.code == ErrorCode::Cancelled => self.job.state = JobState::Cancelled,
-            Err(e) => {
-                self.job.state = JobState::Failed;
-                self.job.error = Some(e);
-            }
+            Err(e) if e.code == ErrorCode::Cancelled => {}
+            Err(e) => self.job.error = Some(e),
         }
     }
 }

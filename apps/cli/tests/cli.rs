@@ -54,3 +54,44 @@ fn batch_reports_each_file_and_exit_codes() {
         Some(2)
     );
 }
+
+#[test]
+fn archives_presets_and_language() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_convertergue"))
+            .current_dir(dir.path())
+            .env("CONVERTERGUE_DATA_DIR", dir.path().join("data"))
+            .args(args)
+            .output()
+            .unwrap();
+        let text = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
+        (out.status.code().unwrap(), text)
+    };
+    let file = |name: &str| dir.path().join(name);
+    std::fs::write(file("a.json"), r#"[{"x":"=1"}]"#).unwrap();
+    std::fs::write(file("b.txt"), "hai").unwrap();
+
+    assert_eq!(run(&["pack", "a.json", "b.txt", "--name", "paket"]).0, 0);
+    assert_eq!(run(&["extract", "paket.zip"]).0, 0);
+    assert_eq!(std::fs::read(file("paket/b.txt")).unwrap(), b"hai");
+
+    let save = [
+        "preset",
+        "save",
+        "Excel",
+        "--to",
+        "csv",
+        "--delimiter",
+        ";",
+        "--safe-csv",
+    ];
+    assert_eq!(run(&save).0, 0);
+    assert_eq!(run(&["convert", "a.json", "--preset", "Excel"]).0, 0);
+    assert_eq!(std::fs::read(file("a.csv")).unwrap(), b"x\n'=1\n");
+    let (code, text) = run(&["--lang", "en", "convert", "a.json", "--preset", "tidak"]);
+    assert!(code == 1 && text.contains("there is no preset"), "{text}");
+    assert_eq!(run(&["convert", "a.json"]).0, 2);
+    let (code, text) = run(&["--json", "history", "--clear"]);
+    assert!(code == 0 && text.contains("\"history\": []"), "{text}");
+}

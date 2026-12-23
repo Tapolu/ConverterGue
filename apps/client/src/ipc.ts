@@ -1,25 +1,36 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { ConvertError, Format, Route, Snapshot } from "./bindings";
+import type { ConvertError, Format, HistoryItem, Options, Preset, Route, Settings, Snapshot } from "./bindings";
 
 export interface AppInfo {
   version: string;
   routes: Route[];
+  settings: Settings;
+  storageError: string | null;
 }
 
 export interface StartRequest {
   id: number;
   target: Format;
-  quality?: number;
-  delimiter?: string;
+  options: Options;
 }
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");
+export const saveSettings = (settings: Settings) => invoke<void>("save_settings", { settings });
+export const getPresets = () => invoke<Preset[]>("presets");
+export const savePreset = (name: string, target: Format, options: Options) =>
+  invoke<void>("save_preset", { name, target, options });
+export const deletePreset = (id: number) => invoke<void>("delete_preset", { id });
+export const getHistory = () => invoke<HistoryItem[]>("history");
+export const clearHistory = () => invoke<void>("clear_history");
+export const revealHistory = (id: number) => invoke<void>("reveal_history", { id });
+
 export const getSnapshot = () => invoke<Snapshot>("snapshot");
-export const pickFiles = () => invoke<void>("pick_files");
+export const pickFiles = (folders = false) => invoke<void>("pick_files", { folders });
 export const pickOutputDir = () => invoke<void>("pick_output_dir");
 export const resetOutputDir = () => invoke<void>("reset_output_dir");
 export const startJobs = (requests: StartRequest[]) => invoke<void>("start_jobs", { requests });
+export const packJobs = (ids: number[], target: Format) => invoke<void>("pack_jobs", { ids, target });
 export const cancelJobs = (ids: number[]) => invoke<void>("cancel_jobs", { ids });
 export const removeJobs = (ids: number[]) => invoke<void>("remove_jobs", { ids });
 export const revealOutput = (id: number) => invoke<void>("reveal_output", { id });

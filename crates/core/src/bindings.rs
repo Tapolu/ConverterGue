@@ -19,6 +19,12 @@ fn typescript_bindings_are_current() {
         Route::decl(&cfg),
         JobState::decl(&cfg),
         Job::decl(&cfg),
+        Options::decl(&cfg),
+        Lang::decl(&cfg),
+        Theme::decl(&cfg),
+        Settings::decl(&cfg),
+        Preset::decl(&cfg),
+        HistoryItem::decl(&cfg),
         Snapshot::decl(&cfg),
     ] {
         text.push_str(&format!("\nexport {decl}\n"));

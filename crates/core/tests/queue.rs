@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use convertergue_core::{ErrorCode, Format, JobState, Options, Queue, Snapshot};
+use convertergue_core::{ErrorCode, Format, JobState, Options, Queue, Snapshot, Store};
 use tempfile::TempDir;
 
 const LONG: Duration = Duration::from_secs(30);
@@ -20,6 +20,10 @@ fn image(dir: &TempDir, name: &str, side: u32) -> PathBuf {
     path
 }
 
+fn new_queue(notify: impl Fn(Snapshot) + Send + Sync + 'static) -> Queue {
+    Queue::new(Arc::new(Store::in_memory().unwrap()), notify)
+}
+
 fn states(s: &Snapshot) -> Vec<JobState> {
     s.jobs.iter().map(|j| j.state).collect()
 }
@@ -29,7 +33,7 @@ fn batch_keeps_going_after_a_failure_and_renames_on_conflict() {
     let dir = TempDir::new().unwrap();
     let seen = Arc::new(Mutex::new(Vec::new()));
     let log = seen.clone();
-    let queue = Queue::new(move |s| log.lock().unwrap().push(s));
+    let queue = new_queue(move |s| log.lock().unwrap().push(s));
 
     let first = image(&dir, "a.png", 8);
     let broken = image(&dir, "b.png", 8);
@@ -83,7 +87,7 @@ fn cancelling_stops_running_and_queued_jobs_without_leftovers() {
     let dir = TempDir::new().unwrap();
     let out = TempDir::new().unwrap();
     let (tx, rx) = std::sync::mpsc::channel();
-    let queue = Queue::new(move |s| drop(tx.send(states(&s))));
+    let queue = new_queue(move |s| drop(tx.send(states(&s))));
     queue.set_output_dir(Some(out.path().to_owned()));
     queue.add([image(&dir, "besar.png", 3000), image(&dir, "b.png", 8)]);
     queue
@@ -99,7 +103,7 @@ fn cancelling_stops_running_and_queued_jobs_without_leftovers() {
 #[test]
 fn invalid_options_do_not_change_the_job() {
     let dir = TempDir::new().unwrap();
-    let queue = Queue::new(|_| {});
+    let queue = new_queue(|_| {});
     queue.add([image(&dir, "a.png", 8)]);
     let options = Options {
         quality: Some(0),
@@ -114,7 +118,7 @@ fn invalid_options_do_not_change_the_job() {
 fn changing_the_folder_does_not_move_requested_jobs() {
     let dir = TempDir::new().unwrap();
     let out = TempDir::new().unwrap();
-    let queue = Queue::new(|_| {});
+    let queue = new_queue(|_| {});
     queue.set_output_dir(Some(out.path().to_owned()));
     queue.add([image(&dir, "a.png", 1500), image(&dir, "b.png", 8)]);
     queue
@@ -123,4 +127,42 @@ fn changing_the_folder_does_not_move_requested_jobs() {
     queue.set_output_dir(None);
     assert!(queue.wait(LONG));
     assert_eq!(queue.output(2).unwrap(), out.path().join("b.webp"));
+}
+
+#[test]
+fn packing_the_list_and_history() {
+    let dir = TempDir::new().unwrap();
+    let store = Arc::new(Store::in_memory().unwrap());
+    let queue = Queue::new(store.clone(), |_| {});
+    let page = dir.path().join("x.html");
+    fs::write(&page, "<p>hai</p>").unwrap();
+    queue.add([image(&dir, "a.png", 8), page]);
+    let states_now = states(&queue.snapshot());
+    assert_eq!(states_now, [JobState::Ready, JobState::Unsupported]);
+
+    queue.pack(&[1, 2], Format::Zip).unwrap();
+    queue
+        .start([(1, Format::Jpeg, Options::default())])
+        .unwrap();
+    assert!(queue.wait(LONG));
+    assert!(dir.path().join("arsip.zip").is_file());
+    assert!(queue.pack(&[3], Format::Zip).is_err(), "arsip bukan sumber");
+
+    let history = store.history().unwrap();
+    let names: Vec<_> = history.iter().map(|h| h.name.as_str()).collect();
+    assert_eq!(names.len(), 2);
+    assert!(names.contains(&"arsip.zip") && names.contains(&"a.png"));
+    let converted = history.iter().find(|h| h.name == "a.png").unwrap();
+    assert_eq!(
+        store.history_output(converted.id).unwrap().unwrap(),
+        dir.path().join("a.jpg")
+    );
+
+    // 0 hari: riwayat lama hilang dan yang baru tidak dicatat.
+    let mut settings = store.settings().unwrap();
+    settings.history_days = 0;
+    store.set_settings(&settings).unwrap();
+    queue.start([(1, Format::Bmp, Options::default())]).unwrap();
+    assert!(queue.wait(LONG));
+    assert!(store.history().unwrap().is_empty());
 }

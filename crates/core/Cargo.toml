@@ -8,13 +8,21 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 csv = "1.4.0"
+dirs = "7.0.0"
+flate2 = "1.1.11"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "bmp"] }
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde = { version = "1.0.230", features = ["derive"] }
-serde_json = { version = "1.0.157", features = ["preserve_order"] }
+serde-saphyr = { version = "3.1.0", default-features = false, features = ["serialize", "deserialize"] }
+serde_json = { version = "1.0.157", features = ["float_roundtrip", "preserve_order"] }
+tar = { version = "0.4.47", default-features = false }
 tempfile = "3.27.0"
 thiserror = "2.0.22"
 toml = { version = "1.2.3", features = ["preserve_order"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs", "chrono"] }
 
 [dev-dependencies]
 ts-rs = "12.0.1"

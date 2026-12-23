@@ -4,7 +4,7 @@ import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./App";
-import type { Format, Job, Route, Snapshot } from "./bindings";
+import type { Format, HistoryItem, Job, Preset, Route, Settings, Snapshot } from "./bindings";
 
 const route = (input: Format, output: Format): Route => ({
   input, output, operation: "convert", engine: "native-image", lossy: false, note: "",
@@ -19,12 +19,18 @@ const job = (over: Partial<Job>): Job => ({
 
 const snap = (revision: number, jobs: Job[]): Snapshot => ({ revision, outputDir: null, jobs });
 
-function setup(initial: Snapshot) {
+window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never;
+
+function setup(initial: Snapshot, presets: Preset[] = [], history: HistoryItem[] = []) {
   const calls = vi.fn();
+  let settings: Settings = { lang: "id", theme: "system", historyDays: 30 };
   mockIPC(
     (cmd, args) => {
       if (cmd === "snapshot") return initial;
-      if (cmd === "app_info") return { version: "0", routes: [route("png", "jpeg")] };
+      if (cmd === "app_info") return { version: "0", routes: [route("png", "jpeg")], settings, storageError: null };
+      if (cmd === "presets") return presets;
+      if (cmd === "history") return history;
+      if (cmd === "save_settings") settings = (args as { settings: Settings }).settings;
       calls(cmd, args);
       if (cmd === "reveal_output") throw { code: "NOT_FOUND", message: "file hasil sudah dihapus" };
     },
@@ -44,14 +50,14 @@ afterEach(async () => {
 test("memilih tujuan lalu mengirim opsi yang relevan saja", async () => {
   const csv = job({ id: 2, name: "b.csv", detection: { format: "csv", bytes: 1, extensionMatches: true }, routes: [route("csv", "json")] });
   const calls = setup(snap(1, [job({}), csv]));
-  const start = await screen.findByRole<HTMLButtonElement>("button", { name: "Konversi" });
+  const start = await screen.findByRole<HTMLButtonElement>("button", { name: "Konversi", current: false });
   expect(start.disabled).toBe(true);
 
   fireEvent.change(screen.getByLabelText("Format tujuan untuk a.png"), { target: { value: "jpeg" } });
   fireEvent.change(screen.getByLabelText("Format tujuan untuk b.csv"), { target: { value: "json" } });
   fireEvent.click(screen.getByRole("button", { name: "Konversi 2 file" }));
   expect(calls).toHaveBeenCalledWith("start_jobs", {
-    requests: [{ id: 1, target: "jpeg", quality: 85 }, { id: 2, target: "json", delimiter: "," }],
+    requests: [{ id: 1, target: "jpeg", options: { quality: 85 } }, { id: 2, target: "json", options: { delimiter: "," } }],
   });
 });
 
@@ -68,14 +74,14 @@ test("status ikut event terbaru dan mengabaikan yang lama", async () => {
 test("file selesai hanya bisa diulang kalau pengaturannya berubah", async () => {
   const calls = setup(snap(1, [job({})]));
   fireEvent.change(await screen.findByLabelText("Format tujuan untuk a.png"), { target: { value: "jpeg" } });
-  const start = screen.getByRole<HTMLButtonElement>("button", { name: "Konversi" });
+  const start = screen.getByRole<HTMLButtonElement>("button", { name: "Konversi", current: false });
   fireEvent.click(start);
   await act(() => emit("snapshot", snap(2, [job({ state: "completed", target: "jpeg" })])));
   expect(start.disabled).toBe(true);
 
   fireEvent.change(screen.getByLabelText(/Kualitas JPEG/), { target: { value: "50" } });
   fireEvent.click(start);
-  expect(calls).toHaveBeenLastCalledWith("start_jobs", { requests: [{ id: 1, target: "jpeg", quality: 50 }] });
+  expect(calls).toHaveBeenLastCalledWith("start_jobs", { requests: [{ id: 1, target: "jpeg", options: { quality: 50 } }] });
 });
 
 test("hasil, kegagalan, dan error aksi ditampilkan", async () => {
@@ -89,4 +95,54 @@ test("hasil, kegagalan, dan error aksi ditampilkan", async () => {
   expect(screen.getByText("format file tidak dikenali")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Buka lokasi a.jpg" }));
   expect((await screen.findByRole("alert")).textContent).toBe("file hasil sudah dihapus");
+});
+
+test("preset mengisi tujuan dan opsi, dan bisa disimpan", async () => {
+  const preset: Preset = { id: 7, name: "Web", target: "jpeg", options: { quality: 70, width: 1600 } };
+  const calls = setup(snap(1, [job({}), job({ id: 2, name: "x.csv", routes: [route("csv", "json")] })]), [preset]);
+  fireEvent.change(await screen.findByLabelText("Pakai preset"), { target: { value: "7" } });
+  fireEvent.click(screen.getByRole("button", { name: "Konversi", current: false }));
+  const options = { quality: 70, width: 1600 };
+  expect(calls).toHaveBeenLastCalledWith("start_jobs", { requests: [{ id: 1, target: "jpeg", options }] });
+
+  fireEvent.click(screen.getByRole("button", { name: "Simpan preset" }));
+  fireEvent.change(screen.getByLabelText("Nama preset"), { target: { value: "Blog" } });
+  fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
+  expect(calls).toHaveBeenLastCalledWith("save_preset", { name: "Blog", target: "jpeg", options });
+});
+
+test("menggabungkan file tidak menyertakan arsip gabungan", async () => {
+  const packed = job({ id: 3, name: "arsip.zip", detection: null, routes: [], target: "zip", state: "completed" });
+  const calls = setup(snap(1, [job({}), job({ id: 2, name: "b.png" }), packed]));
+  fireEvent.click(await screen.findByRole("button", { name: "Gabungkan jadi arsip" }));
+  expect(calls).toHaveBeenLastCalledWith("pack_jobs", { ids: [1, 2], target: "zip" });
+});
+
+test("riwayat bisa disaring dan dihapus setelah konfirmasi", async () => {
+  const item = (id: number, over: Partial<HistoryItem>): HistoryItem => ({
+    id, finishedAt: 0, name: `${id}.png`, from: "png", to: "jpeg", state: "completed", error: null,
+    outputName: `${id}.jpg`, outputBytes: 1500, ...over,
+  });
+  const bad = item(2, { state: "failed", error: "CORRUPT_INPUT", outputName: null, outputBytes: null });
+  const calls = setup(snap(1, []), [], [item(1, {}), bad]);
+  fireEvent.click(await screen.findByRole("button", { name: "Riwayat" }));
+  expect(await screen.findByText("file rusak")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Status"), { target: { value: "failed" } });
+  expect(screen.queryByText("1.png")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Hapus riwayat" }));
+  expect(calls).not.toHaveBeenCalledWith("clear_history", expect.anything());
+  fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
+  expect(await screen.findByText("Belum ada riwayat.")).toBeTruthy();
+});
+
+test("bahasa berganti tanpa kehilangan pilihan tujuan", async () => {
+  setup(snap(1, [job({})]));
+  fireEvent.change(await screen.findByLabelText("Format tujuan untuk a.png"), { target: { value: "webp" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Pengaturan" }));
+  fireEvent.change(await screen.findByLabelText("Bahasa"), { target: { value: "en" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Convert", current: false }));
+  const target = await screen.findByLabelText<HTMLSelectElement>("Target format for a.png");
+  expect(target.value).toBe("webp");
+  expect(document.documentElement.lang).toBe("en");
 });

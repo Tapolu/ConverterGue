@@ -1,9 +1,9 @@
 use std::{path::PathBuf, process::ExitCode};
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use convertergue_core::{
-    CancelToken, ConvertError, Detection, Format, Options, Outcome, Request, convert, detect,
-    routes,
+    CancelToken, ConvertError, Detection, Format, Lang, Options, Outcome, PackRequest, Request,
+    Store, convert, detect, pack, routes, set_lang,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -19,6 +19,9 @@ struct Cli {
     /// Keluarkan JSON ke stdout
     #[arg(long, global = true)]
     json: bool,
+    /// Bahasa pesan: id atau en
+    #[arg(long, global = true, value_parser = parse_lang)]
+    lang: Option<Lang>,
     #[command(subcommand)]
     command: Command,
 }
@@ -37,21 +40,115 @@ enum Command {
         #[arg(required = true)]
         files: Vec<PathBuf>,
         /// Format tujuan, misalnya jpeg atau csv
-        #[arg(long, value_parser = parse_format)]
-        to: Format,
+        #[arg(long, value_parser = parse_format, required_unless_present = "preset")]
+        to: Option<Format>,
+        /// Pakai tujuan dan opsi dari preset; opsi lain di perintah ini menggantikannya
+        #[arg(long)]
+        preset: Option<String>,
         /// Folder hasil yang sudah ada (bawaan: folder file asal)
         #[arg(short, long)]
         output: Option<PathBuf>,
-        /// Kualitas JPEG 1-100 (bawaan 85)
-        #[arg(long)]
-        quality: Option<u8>,
-        /// Pemisah kolom CSV (bawaan koma)
-        #[arg(long)]
-        delimiter: Option<char>,
+        #[command(flatten)]
+        options: OptionArgs,
         /// Kalau nama hasil sudah dipakai, simpan sebagai "nama (1)" alih-alih gagal
         #[arg(long)]
         rename: bool,
     },
+    /// Ekstrak ZIP, TAR, TAR.GZ, atau GZ ke folder baru
+    Extract {
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+        /// Folder hasil yang sudah ada (bawaan: folder file asal)
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        /// Kalau nama hasil sudah dipakai, simpan sebagai "nama (1)" alih-alih gagal
+        #[arg(long)]
+        rename: bool,
+    },
+    /// Gabungkan file dan folder jadi satu arsip
+    Pack {
+        #[arg(required = true)]
+        inputs: Vec<PathBuf>,
+        /// zip, tar, atau tar.gz
+        #[arg(long, value_parser = parse_format, default_value = "zip")]
+        to: Format,
+        /// Folder hasil yang sudah ada (bawaan: folder sumber pertama)
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        /// Nama arsip tanpa ekstensi
+        #[arg(long)]
+        name: Option<String>,
+        /// Kalau nama hasil sudah dipakai, simpan sebagai "nama (1)" alih-alih gagal
+        #[arg(long)]
+        rename: bool,
+    },
+    /// Kelola preset, bersama dengan app desktop
+    Preset {
+        #[command(subcommand)]
+        action: PresetAction,
+    },
+    /// Tampilkan riwayat konversi dari app desktop
+    History {
+        /// Hapus semua riwayat
+        #[arg(long)]
+        clear: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum PresetAction {
+    List,
+    /// Simpan preset; nama yang sama diganti
+    Save {
+        name: String,
+        #[arg(long, value_parser = parse_format)]
+        to: Format,
+        #[command(flatten)]
+        options: OptionArgs,
+    },
+    Delete {
+        name: String,
+    },
+}
+
+#[derive(Args)]
+struct OptionArgs {
+    /// Kualitas JPEG 1-100 (bawaan 85)
+    #[arg(long)]
+    quality: Option<u8>,
+    /// Lebar maksimum gambar dalam piksel; proporsi tetap, tidak pernah diperbesar
+    #[arg(long)]
+    width: Option<u32>,
+    /// Tinggi maksimum gambar dalam piksel
+    #[arg(long)]
+    height: Option<u32>,
+    /// Pemisah kolom CSV (bawaan koma)
+    #[arg(long)]
+    delimiter: Option<char>,
+    /// Beri awalan ' pada sel CSV yang bisa dibaca spreadsheet sebagai rumus
+    #[arg(long)]
+    safe_csv: bool,
+}
+
+impl OptionArgs {
+    /// Opsi dari perintah, dilengkapi dengan opsi dari preset.
+    fn over(self, base: Options) -> Options {
+        Options {
+            quality: self.quality.or(base.quality),
+            width: self.width.or(base.width),
+            height: self.height.or(base.height),
+            delimiter: self.delimiter.or(base.delimiter),
+            safe_csv: self.safe_csv.then_some(true).or(base.safe_csv),
+        }
+    }
+}
+
+fn parse_lang(s: &str) -> Result<Lang, String> {
+    match s {
+        "id" => Ok(Lang::Id),
+        "en" => Ok(Lang::En),
+        _ => Err("pilihan: id, en".to_owned()),
+    }
 }
 
 fn parse_format(s: &str) -> Result<Format, String> {
@@ -91,8 +188,78 @@ fn report<T: Serialize>(
     ExitCode::from(u8::from(failed))
 }
 
+fn convert_all(
+    as_json: bool,
+    files: Vec<PathBuf>,
+    output_dir: Option<PathBuf>,
+    target: Format,
+    options: Options,
+    rename_on_conflict: bool,
+) -> ExitCode {
+    let results = files.into_iter().map(|input| {
+        let request = Request {
+            input: input.clone(),
+            output_dir: output_dir.clone(),
+            target,
+            options: options.clone(),
+            rename_on_conflict,
+        };
+        (input, convert(&request, &CancelToken::default()))
+    });
+    report(as_json, results.collect(), show_outcome)
+}
+
+fn show_outcome(_: &PathBuf, o: &Outcome) {
+    println!("{}", o.output.display());
+    for w in &o.warnings {
+        eprintln!("catatan: {}: {w}", o.input.display());
+    }
+}
+
+/// Mencetak satu hasil yang tidak terikat ke file tertentu.
+fn print<T: Serialize>(
+    as_json: bool,
+    key: &str,
+    result: Result<T, ConvertError>,
+    show: impl Fn(&T),
+) -> ExitCode {
+    let code = ExitCode::from(u8::from(result.is_err()));
+    match result {
+        Ok(v) if as_json => println!("{:#}", json!({ "schemaVersion": SCHEMA_VERSION, key: v })),
+        Err(e) if as_json => {
+            println!(
+                "{:#}",
+                json!({ "schemaVersion": SCHEMA_VERSION, "error": e })
+            );
+        }
+        Ok(v) => show(&v),
+        Err(e) => eprintln!("gagal: {e}"),
+    }
+    code
+}
+
+fn preset(as_json: bool, action: PresetAction) -> ExitCode {
+    let result = Store::open_default().and_then(|store| {
+        match action {
+            PresetAction::List => {}
+            PresetAction::Save { name, to, options } => {
+                store.save_preset(&name, to, &options.over(Options::default()))?;
+            }
+            PresetAction::Delete { name } => store.delete_preset(store.preset(&name)?.id)?,
+        }
+        store.presets()
+    });
+    print(as_json, "presets", result, |presets| {
+        for p in presets {
+            let options = serde_json::to_string(&p.options).unwrap_or_default();
+            println!("{} -> {} {options}", p.name, p.target.id());
+        }
+    })
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    set_lang(cli.lang.unwrap_or_default());
     match cli.command {
         Command::Formats => {
             if cli.json {
@@ -102,7 +269,7 @@ fn main() -> ExitCode {
                 );
             } else {
                 for r in routes() {
-                    println!("{:<5} -> {:<5} {}", r.input.id(), r.output.id(), r.note);
+                    println!("{:<6} -> {:<6} {}", r.input.id(), r.output.id(), r.note);
                 }
             }
             ExitCode::SUCCESS
@@ -129,28 +296,70 @@ fn main() -> ExitCode {
         Command::Convert {
             files,
             to,
+            preset,
             output,
-            quality,
-            delimiter,
+            options,
             rename,
         } => {
-            let results = files.into_iter().map(|input| {
-                let done = convert(
-                    &Request {
-                        input: input.clone(),
-                        output_dir: output.clone(),
-                        target: to,
-                        options: Options { quality, delimiter },
-                        rename_on_conflict: rename,
-                    },
-                    &CancelToken::default(),
-                );
-                (input, done)
+            let base = match preset {
+                None => Ok((to, Options::default())),
+                Some(name) => Store::open_default()
+                    .and_then(|store| store.preset(&name))
+                    .map(|p| (to.or(Some(p.target)), p.options)),
+            };
+            match base {
+                Ok((Some(target), base)) => {
+                    convert_all(cli.json, files, output, target, options.over(base), rename)
+                }
+                // Clap sudah mewajibkan --to kalau tidak ada --preset.
+                Ok((None, _)) => ExitCode::from(2),
+                Err(e) => print(cli.json, "", Err::<(), _>(e), |_| {}),
+            }
+        }
+        Command::Extract {
+            files,
+            output,
+            rename,
+        } => convert_all(
+            cli.json,
+            files,
+            output,
+            Format::Folder,
+            Options::default(),
+            rename,
+        ),
+        Command::Pack {
+            inputs,
+            to,
+            output,
+            name,
+            rename,
+        } => {
+            let first = inputs[0].clone();
+            let request = PackRequest {
+                inputs,
+                output_dir: output,
+                name,
+                target: to,
+                rename_on_conflict: rename,
+            };
+            let done = pack(&request, &CancelToken::default());
+            report(cli.json, vec![(first, done)], show_outcome)
+        }
+        Command::Preset { action } => preset(cli.json, action),
+        Command::History { clear } => {
+            let result = Store::open_default().and_then(|store| {
+                if clear {
+                    store.clear_history()?;
+                }
+                store.history()
             });
-            report(cli.json, results.collect(), |_, o: &Outcome| {
-                println!("{}", o.output.display());
-                for w in &o.warnings {
-                    eprintln!("catatan: {}: {w}", o.input.display());
+            print(cli.json, "history", result, |items| {
+                for h in items {
+                    let state = serde_json::to_value(h.state).unwrap_or_default();
+                    let state = state.as_str().unwrap_or_default();
+                    let output = h.output_name.as_deref().unwrap_or("-");
+                    println!("{state:<9} {} -> {output}", h.name);
                 }
             })
         }

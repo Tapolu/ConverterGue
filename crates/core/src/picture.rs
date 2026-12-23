@@ -11,9 +11,10 @@ use image::{
         bmp::BmpEncoder, jpeg::JpegEncoder, png::PngDecoder, png::PngEncoder, webp::WebPDecoder,
         webp::WebPEncoder,
     },
+    imageops::{self, FilterType},
 };
 
-use crate::{CancelToken, ConvertError, ErrorCode, Format, Options};
+use crate::{CancelToken, ConvertError, ErrorCode, Format, Options, lang::tr};
 
 const MAX_SIDE: u32 = 32_768;
 const MAX_DECODED_BYTES: u64 = 1 << 30;
@@ -35,7 +36,10 @@ fn decode_error(e: ImageError) -> ConvertError {
     match e {
         ImageError::Limits(_) => ConvertError::new(
             ErrorCode::LimitExceeded,
-            "gambar terlalu besar (maksimum 32768 piksel per sisi dan 1 GB setelah dibuka)",
+            tr!(
+                "gambar terlalu besar (maksimum 32768 piksel per sisi dan 1 GB setelah dibuka)",
+                "the image is too large (maximum 32768 pixels per side and 1 GB when opened)"
+            ),
         ),
         ImageError::Unsupported(u) => {
             ConvertError::new(ErrorCode::UnsupportedFormat, u.to_string())
@@ -50,7 +54,10 @@ fn encode_error(e: ImageError) -> ConvertError {
         ImageError::IoError(io) => io.into(),
         ImageError::Parameter(_) | ImageError::Unsupported(_) => ConvertError::new(
             ErrorCode::LimitExceeded,
-            format!("format tujuan tidak bisa menampung gambar ini: {e}"),
+            tr!(
+                "format tujuan tidak bisa menampung gambar ini: {e}",
+                "the target format cannot hold this image: {e}"
+            ),
         ),
         other => ConvertError::new(ErrorCode::InternalError, other.to_string()),
     }
@@ -124,6 +131,50 @@ fn to_8bit(image: DynamicImage) -> DynamicImage {
     }
 }
 
+/// Mengecilkan gambar agar muat di batas lebar dan tinggi, dengan proporsi tetap.
+fn shrink(image: DynamicImage, options: &Options, warnings: &mut Vec<String>) -> DynamicImage {
+    let (w, h) = (image.width(), image.height());
+    let ratio = |max: Option<u32>, side: u32| max.map_or(1.0, |m| f64::from(m) / f64::from(side));
+    let scale = ratio(options.width, w).min(ratio(options.height, h));
+    if scale >= 1.0 {
+        warnings.push(tr!(
+            "ukuran tetap {w}x{h} karena sudah muat",
+            "size kept at {w}x{h} because it already fits"
+        ));
+        return image;
+    }
+    let side = |s: u32| ((f64::from(s) * scale).round() as u32).max(1);
+    let (w, h) = (side(w), side(h));
+    let color = image.color();
+    if !color.has_alpha() {
+        return image.resize_exact(w, h, FilterType::Lanczos3);
+    }
+    // Warna dikalikan alpha dulu; kalau tidak, piksel transparan mengotori tepi gambar.
+    let mut rgba = image.into_rgba16();
+    for p in rgba.pixels_mut() {
+        let a = u32::from(p.0[3]);
+        for c in &mut p.0[..3] {
+            *c = ((u32::from(*c) * a + 32_767) / 65_535) as u16;
+        }
+    }
+    let mut rgba = imageops::resize(&rgba, w, h, FilterType::Lanczos3);
+    for p in rgba.pixels_mut() {
+        let a = u32::from(p.0[3]);
+        for c in &mut p.0[..3] {
+            *c = (u32::from(*c) * 65_535 + a / 2)
+                .checked_div(a)
+                .map_or(0, |v| v.min(65_535) as u16);
+        }
+    }
+    let rgba = DynamicImage::ImageRgba16(rgba);
+    match color {
+        image::ColorType::Rgba16 => rgba,
+        image::ColorType::La8 => DynamicImage::ImageLumaA8(rgba.into_luma_alpha8()),
+        image::ColorType::La16 => DynamicImage::ImageLumaA16(rgba.into_luma_alpha16()),
+        _ => DynamicImage::ImageRgba8(rgba.into_rgba8()),
+    }
+}
+
 pub(crate) fn convert(
     input: &Path,
     from: Format,
@@ -134,22 +185,35 @@ pub(crate) fn convert(
 ) -> Result<Vec<String>, ConvertError> {
     let mut warnings = Vec::new();
     if is_animated(input, from)? {
-        warnings.push("gambar animasi: hanya satu frame yang dikonversi".to_owned());
+        warnings.push(tr!(
+            "gambar animasi: hanya satu frame yang dikonversi",
+            "animated image: only one frame was converted"
+        ));
     }
     let Decoded { mut image, icc } = decode(input, from, cancel)?;
     cancel.check()?;
 
     if to != Format::Png {
         if image.color().bytes_per_pixel() / image.color().channel_count() > 1 {
-            warnings.push("kedalaman warna turun ke 8-bit".to_owned());
+            warnings.push(tr!(
+                "kedalaman warna turun ke 8-bit",
+                "color depth reduced to 8-bit"
+            ));
         }
         image = to_8bit(image);
     }
     if matches!(to, Format::Jpeg | Format::Bmp) {
         if image.color().has_alpha() {
-            warnings.push("transparansi diganti latar putih".to_owned());
+            warnings.push(tr!(
+                "transparansi diganti latar putih",
+                "transparency replaced with a white background"
+            ));
         }
         image = flatten(image);
+    }
+    if options.width.is_some() || options.height.is_some() {
+        image = shrink(image, options, &mut warnings);
+        cancel.check()?;
     }
 
     // Profil hanya sah kalau ruang warnanya cocok (JPEG CMYK, misalnya, sudah jadi RGB).
@@ -180,7 +244,10 @@ pub(crate) fn convert(
     };
     w.flush()?;
     if had_icc && !kept {
-        warnings.push("profil warna tidak ikut, warna bisa sedikit berbeda".to_owned());
+        warnings.push(tr!(
+            "profil warna tidak ikut, warna bisa sedikit berbeda",
+            "color profile not kept, colors may differ slightly"
+        ));
     }
     Ok(warnings)
 }

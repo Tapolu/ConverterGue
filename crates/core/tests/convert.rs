@@ -77,7 +77,7 @@ fn every_image_route_produces_a_readable_file() {
         assert_eq!(fs::read(&source).unwrap(), before);
         tested += 1;
     }
-    assert_eq!(tested, 12);
+    assert_eq!(tested, 16);
 }
 
 #[test]
@@ -319,12 +319,6 @@ fn invalid_options_and_routes() {
         (
             "a.png",
             Format::Csv,
-            Options::default(),
-            ErrorCode::UnsupportedFormat,
-        ),
-        (
-            "a.png",
-            Format::Png,
             Options::default(),
             ErrorCode::UnsupportedFormat,
         ),
