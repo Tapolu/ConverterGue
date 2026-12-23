@@ -2,6 +2,7 @@ use serde::Serialize;
 
 /// Kode stabil untuk GUI, CLI, dan otomasi. Jangan mengganti nama yang sudah dirilis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ErrorCode {
     UnsupportedFormat,
@@ -15,10 +16,12 @@ pub enum ErrorCode {
     LimitExceeded,
     CorruptInput,
     OutputInvalid,
+    Cancelled,
     InternalError,
 }
 
 #[derive(Debug, Clone, Serialize, thiserror::Error)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[error("{message}")]
 pub struct ConvertError {
     pub code: ErrorCode,

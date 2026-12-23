@@ -10,5 +10,5 @@ pnpm cli convert data.json --to csv --json
 ```
 
 Yang jalan sekarang: PNG, JPEG, WebP, BMP, serta JSON, CSV, dan TOML untuk pasangan tertentu.
-App desktop baru menampilkan daftar format. Butuh Rust (via rustup), Node 26, pnpm, dan
+App desktop: `pnpm app`. Butuh Rust (via rustup), Node 26, pnpm, dan
 [prasyarat Tauri 2](https://v2.tauri.app/start/prerequisites/).

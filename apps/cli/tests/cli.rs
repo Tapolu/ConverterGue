@@ -37,6 +37,12 @@ fn batch_reports_each_file_and_exit_codes() {
     assert!(dir.path().join("foto liburan é.jpg").is_file());
     assert!(dir.path().join("-aneh.jpg").is_file());
 
+    let again = ["convert", names[0], "--to", "jpg"];
+    assert_eq!(cli(dir.path(), &again).status.code(), Some(1));
+    let renamed = cli(dir.path(), &[&again[..], &["--rename"]].concat());
+    assert_eq!(renamed.status.code(), Some(0));
+    assert!(dir.path().join("foto liburan é (1).jpg").is_file());
+
     assert_eq!(
         cli(dir.path(), &["inspect", names[0]]).status.code(),
         Some(0)

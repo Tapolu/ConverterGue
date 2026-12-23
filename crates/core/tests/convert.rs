@@ -1,6 +1,8 @@
 use std::{fs, path::Path};
 
-use convertergue_core::{ErrorCode, Format, Options, Request, convert, detect, routes};
+use convertergue_core::{
+    CancelToken, ErrorCode, Format, Options, Request, convert, detect, routes,
+};
 use image::{DynamicImage, ImageEncoder, Rgba, RgbaImage};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -13,12 +15,16 @@ fn run(
 ) -> Result<convertergue_core::Outcome, convertergue_core::ConvertError> {
     let out = dir.path().join("out");
     fs::create_dir_all(&out).unwrap();
-    let result = convert(&Request {
-        input: dir.path().join(name),
-        output_dir: Some(out.clone()),
-        target,
-        options,
-    });
+    let result = convert(
+        &Request {
+            input: dir.path().join(name),
+            output_dir: Some(out.clone()),
+            target,
+            options,
+            rename_on_conflict: false,
+        },
+        &CancelToken::default(),
+    );
     // Sukses atau gagal, file sementara tidak boleh tertinggal.
     for entry in fs::read_dir(out).unwrap() {
         let name = entry.unwrap().file_name();

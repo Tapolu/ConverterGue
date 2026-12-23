@@ -12,6 +12,7 @@ Rust dipasang lewat Homebrew `rustup`, jadi PATH butuh `/opt/homebrew/opt/rustup
 | `pnpm check` | Semua pemeriksaan; wajib lolos sebelum commit |
 | `pnpm check:rust` / `pnpm check:web` | Sebagian saja (`check:rust` butuh `apps/client/dist` dari `check:web`) |
 | `pnpm cli formats` | Jalankan CLI dari source |
+| `pnpm bindings` | Perbarui tipe TypeScript setelah tipe Rust berubah |
 | `pnpm app` / `pnpm app:build` | App dev / bundle macOS |
 
 ## CLI-first
@@ -26,7 +27,7 @@ Rust dipasang lewat Homebrew `rustup`, jadi PATH butuh `/opt/homebrew/opt/rustup
 - Konversi tidak pernah memakai jaringan, menimpa file, atau mengubah file asal.
 - Data yang akan hilang harus ditolak atau diberi catatan, jangan diam-diam.
 - Format hanya masuk `registry.rs` jika ada tes dengan file nyata. Jangan menampilkan tombol atau format palsu.
-- WebView hanya memanggil command milik app. Akses file atau shell dari WebView butuh ADR.
+- WebView hanya memanggil command milik app dan merujuk file lewat id, bukan path. Akses file atau shell dari WebView butuh ADR.
 - Dependency baru: cek versi, perawatan, dan lisensi, lalu catat di `docs/LICENSES.md` bila lisensinya jenis baru.
 - Platform disebut "verified" hanya kalau sudah dibuild dan dicoba di sana.
 

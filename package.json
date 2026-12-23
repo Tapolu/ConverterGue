@@ -7,7 +7,8 @@
     "app": "pnpm --filter @convertergue/client tauri dev",
     "app:build": "pnpm --filter @convertergue/client tauri build",
     "check": "pnpm check:web && pnpm check:rust",
-    "check:web": "pnpm --filter @convertergue/client typecheck && pnpm --filter @convertergue/client build",
-    "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+    "check:web": "pnpm --filter @convertergue/client typecheck && pnpm --filter @convertergue/client test && pnpm --filter @convertergue/client build",
+    "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
+    "bindings": "UPDATE_BINDINGS=1 cargo test -q -p convertergue-core --lib"
   }
 }

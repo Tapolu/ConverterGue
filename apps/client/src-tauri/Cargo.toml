@@ -11,6 +11,8 @@ workspace = true
 convertergue-core = { version = "0.1.0", path = "../../../crates/core" }
 serde = { version = "1.0.230", features = ["derive"] }
 tauri = { version = "2.13.1", features = [] }
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-opener = "2.7.3"
 
 [build-dependencies]
 tauri-build = { version = "2.8.1", features = [] }

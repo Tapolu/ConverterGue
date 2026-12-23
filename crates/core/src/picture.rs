@@ -13,7 +13,7 @@ use image::{
     },
 };
 
-use crate::{ConvertError, ErrorCode, Format, Options};
+use crate::{CancelToken, ConvertError, ErrorCode, Format, Options};
 
 const MAX_SIDE: u32 = 32_768;
 const MAX_DECODED_BYTES: u64 = 1 << 30;
@@ -61,9 +61,11 @@ struct Decoded {
     icc: Option<Vec<u8>>,
 }
 
-fn decode(path: &Path, format: Format) -> Result<Decoded, ConvertError> {
-    let mut reader =
-        ImageReader::with_format(BufReader::new(File::open(path)?), image_format(format)?);
+fn decode(path: &Path, format: Format, cancel: &CancelToken) -> Result<Decoded, ConvertError> {
+    let mut reader = ImageReader::with_format(
+        BufReader::new(cancel.guard(File::open(path)?)),
+        image_format(format)?,
+    );
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_SIDE);
     limits.max_image_height = Some(MAX_SIDE);
@@ -128,12 +130,14 @@ pub(crate) fn convert(
     to: Format,
     options: &Options,
     out: &mut File,
+    cancel: &CancelToken,
 ) -> Result<Vec<String>, ConvertError> {
     let mut warnings = Vec::new();
     if is_animated(input, from)? {
         warnings.push("gambar animasi: hanya satu frame yang dikonversi".to_owned());
     }
-    let Decoded { mut image, icc } = decode(input, from)?;
+    let Decoded { mut image, icc } = decode(input, from, cancel)?;
+    cancel.check()?;
 
     if to != Format::Png {
         if image.color().bytes_per_pixel() / image.color().channel_count() > 1 {
@@ -157,7 +161,7 @@ pub(crate) fn convert(
     let had_icc = icc.is_some();
     let icc = icc.filter(|p| p.get(16..20) == Some(expected));
 
-    let mut w = BufWriter::new(out);
+    let mut w = BufWriter::new(cancel.guard(out));
     let kept = match to {
         Format::Png => encode(PngEncoder::new(&mut w), &image, icc)?,
         Format::Webp => encode(WebPEncoder::new_lossless(&mut w), &image, icc)?,
@@ -193,8 +197,12 @@ fn encode(
 }
 
 /// Membuka ulang hasil secara penuh untuk memastikan file bisa dibaca.
-pub(crate) fn verify(path: &Path, format: Format) -> Result<(), ConvertError> {
-    decode(path, format)
+pub(crate) fn verify(
+    path: &Path,
+    format: Format,
+    cancel: &CancelToken,
+) -> Result<(), ConvertError> {
+    decode(path, format, cancel)
         .map(|_| ())
         .map_err(|e| ConvertError::new(ErrorCode::OutputInvalid, e.message))
 }

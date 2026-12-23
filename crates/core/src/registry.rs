@@ -3,6 +3,7 @@ use serde::Serialize;
 use crate::{ConvertError, ErrorCode, Format};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "kebab-case")]
 pub enum Engine {
     NativeImage,
@@ -10,6 +11,7 @@ pub enum Engine {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "kebab-case")]
 pub enum Operation {
     Convert,
@@ -17,6 +19,7 @@ pub enum Operation {
 
 /// Satu pasangan konversi yang benar-benar didukung. Tidak ada cross-product otomatis.
 #[derive(Debug, Clone, Copy, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Route {
     pub input: Format,

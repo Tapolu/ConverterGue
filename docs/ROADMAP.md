@@ -4,8 +4,8 @@
 |---|---|---|
 | M0 | Cek mesin, tools, audit skills, keputusan awal | selesai |
 | M1 | Core, CLI, app Tauri yang membaca registry | selesai di macOS arm64 |
-| M2 | GUI: pilih file, tujuan, konversi, hasil; job dengan cancel | berikutnya |
-| M3 | YAML, teks/Markdown, ZIP/TAR/GZ, resize, antrean, riwayat, preset, EN/ID | rencana |
+| M2 | GUI: pilih file, tujuan, konversi, hasil; job dengan cancel | selesai di macOS arm64 |
+| M3 | YAML, teks/Markdown, ZIP/TAR/GZ, resize, antrean, riwayat, preset, EN/ID | berikutnya |
 | M4 | FFmpeg opsional setelah audit codec dan lisensi | rencana |
 | M5 | Installer macOS dan Windows, laporan ukuran dan performa | rencana; Windows butuh CI atau PC |
 | M6 | Website, dokumentasi, draft release | rencana; publikasi butuh izin owner |

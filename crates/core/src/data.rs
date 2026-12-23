@@ -6,7 +6,7 @@ use std::{
 
 use serde_json::{Map, Value};
 
-use crate::{ConvertError, ErrorCode, Format, Options};
+use crate::{CancelToken, ConvertError, ErrorCode, Format, Options};
 
 const MAX_BYTES: u64 = 64 << 20;
 
@@ -105,7 +105,7 @@ fn parse_csv(text: &str, delimiter: u8) -> Result<Value, ConvertError> {
     Ok(Value::Array(rows))
 }
 
-fn write_csv(value: &Value, delimiter: u8, out: &mut File) -> Result<(), ConvertError> {
+fn write_csv(value: &Value, delimiter: u8, out: &mut impl Write) -> Result<(), ConvertError> {
     let shape = || structure("JSON ke CSV butuh array berisi objek, misalnya [{\"nama\": \"A\"}]");
     let rows = value.as_array().ok_or_else(shape)?;
     let mut columns: Vec<&str> = Vec::new();
@@ -206,7 +206,7 @@ fn toml_to_json(value: toml::Value, dates: &mut bool) -> Result<Value, ConvertEr
     })
 }
 
-fn write_json(value: &Value, out: &mut File) -> Result<(), ConvertError> {
+fn write_json(value: &Value, out: &mut impl Write) -> Result<(), ConvertError> {
     let mut text = serde_json::to_string_pretty(value)
         .map_err(|e| ConvertError::new(ErrorCode::InternalError, e.to_string()))?;
     text.push('\n');
@@ -219,8 +219,11 @@ pub(crate) fn convert(
     to: Format,
     options: &Options,
     out: &mut File,
+    cancel: &CancelToken,
 ) -> Result<Vec<String>, ConvertError> {
     let text = read_text(input)?;
+    cancel.check()?;
+    let out = &mut cancel.guard(out);
     let mut warnings = Vec::new();
     match (from, to) {
         (Format::Json, Format::Csv) => {

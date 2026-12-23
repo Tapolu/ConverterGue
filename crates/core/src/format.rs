@@ -1,10 +1,11 @@
 use std::{fs::File, io::Read, path::Path};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{ConvertError, ErrorCode};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
 pub enum Format {
     Png,
@@ -68,9 +69,11 @@ impl Format {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Detection {
     pub format: Format,
+    #[cfg_attr(test, ts(type = "number"))]
     pub bytes: u64,
     /// `false` jika isi file dan ekstensinya berbeda (misalnya PNG bernama .jpg).
     pub extension_matches: bool,

@@ -2,7 +2,8 @@ use std::{path::PathBuf, process::ExitCode};
 
 use clap::{Parser, Subcommand};
 use convertergue_core::{
-    ConvertError, Detection, Format, Options, Outcome, Request, convert, detect, routes,
+    CancelToken, ConvertError, Detection, Format, Options, Outcome, Request, convert, detect,
+    routes,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -47,6 +48,9 @@ enum Command {
         /// Pemisah kolom CSV (bawaan koma)
         #[arg(long)]
         delimiter: Option<char>,
+        /// Kalau nama hasil sudah dipakai, simpan sebagai "nama (1)" alih-alih gagal
+        #[arg(long)]
+        rename: bool,
     },
 }
 
@@ -128,14 +132,19 @@ fn main() -> ExitCode {
             output,
             quality,
             delimiter,
+            rename,
         } => {
             let results = files.into_iter().map(|input| {
-                let done = convert(&Request {
-                    input: input.clone(),
-                    output_dir: output.clone(),
-                    target: to,
-                    options: Options { quality, delimiter },
-                });
+                let done = convert(
+                    &Request {
+                        input: input.clone(),
+                        output_dir: output.clone(),
+                        target: to,
+                        options: Options { quality, delimiter },
+                        rename_on_conflict: rename,
+                    },
+                    &CancelToken::default(),
+                );
                 (input, done)
             });
             report(cli.json, results.collect(), |_, o: &Outcome| {

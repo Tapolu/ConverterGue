@@ -2,7 +2,12 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::{ConvertError, Engine, ErrorCode, Format, Options, data, detect, find_route, picture};
+use crate::{
+    CancelToken, ConvertError, Engine, ErrorCode, Format, Options, data, detect, find_route,
+    picture,
+};
+
+const MAX_RENAMES: u32 = 999;
 
 #[derive(Debug, Clone)]
 pub struct Request {
@@ -11,6 +16,8 @@ pub struct Request {
     pub output_dir: Option<PathBuf>,
     pub target: Format,
     pub options: Options,
+    /// `true`: pakai nama lain seperti "foto (1).jpg" kalau nama hasil sudah dipakai.
+    pub rename_on_conflict: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -26,7 +33,16 @@ pub struct Outcome {
 }
 
 /// Deteksi, konversi ke file sementara, validasi, lalu simpan tanpa menimpa apa pun.
-pub fn convert(request: &Request) -> Result<Outcome, ConvertError> {
+pub fn convert(request: &Request, cancel: &CancelToken) -> Result<Outcome, ConvertError> {
+    let result = run(request, cancel);
+    // Saat dibatalkan, codec melaporkan error I/O biasa; samakan jadi Cancelled.
+    if result.is_err() {
+        cancel.check()?;
+    }
+    result
+}
+
+fn run(request: &Request, cancel: &CancelToken) -> Result<Outcome, ConvertError> {
     let Request {
         input,
         target,
@@ -50,16 +66,16 @@ pub fn convert(request: &Request) -> Result<Outcome, ConvertError> {
             format!("folder tujuan tidak ada: {}", dir.display()),
         ));
     }
-    let output = output_path(input, dir, *target)?;
-    let exists = || {
+    let mut output = output_path(input, dir, *target, 0)?;
+    let exists = |path: &Path| {
         ConvertError::new(
             ErrorCode::OutputExists,
-            format!("file tujuan sudah ada: {}", output.display()),
+            format!("file tujuan sudah ada: {}", path.display()),
         )
     };
     // Gagal cepat; jaminan tidak menimpa tetap dari persist_noclobber di bawah.
-    if output.symlink_metadata().is_ok() {
-        return Err(exists());
+    if !request.rename_on_conflict && output.symlink_metadata().is_ok() {
+        return Err(exists(&output));
     }
 
     let mut builder = tempfile::Builder::new();
@@ -80,22 +96,30 @@ pub fn convert(request: &Request) -> Result<Outcome, ConvertError> {
     }
     let file = staged.as_file_mut();
     warnings.extend(match route.engine {
-        Engine::NativeImage => picture::convert(input, found.format, *target, options, file)?,
-        Engine::NativeData => data::convert(input, found.format, *target, options, file)?,
+        Engine::NativeImage => {
+            picture::convert(input, found.format, *target, options, file, cancel)?
+        }
+        Engine::NativeData => data::convert(input, found.format, *target, options, file, cancel)?,
     });
     file.sync_all()?;
     match route.engine {
-        Engine::NativeImage => picture::verify(staged.path(), *target)?,
+        Engine::NativeImage => picture::verify(staged.path(), *target, cancel)?,
         Engine::NativeData => data::verify(staged.path(), *target, options)?,
     }
     let output_bytes = staged.as_file().metadata()?.len();
-    staged.persist_noclobber(&output).map_err(|e| {
-        if e.error.kind() == std::io::ErrorKind::AlreadyExists {
-            exists()
-        } else {
-            e.error.into()
+    cancel.check()?;
+    let mut attempt = 0;
+    while let Err(e) = staged.persist_noclobber(&output) {
+        if e.error.kind() != std::io::ErrorKind::AlreadyExists {
+            return Err(e.error.into());
         }
-    })?;
+        attempt += 1;
+        if !request.rename_on_conflict || attempt > MAX_RENAMES {
+            return Err(exists(&output));
+        }
+        staged = e.file;
+        output = output_path(input, dir, *target, attempt)?;
+    }
 
     Ok(Outcome {
         input: input.clone(),
@@ -108,11 +132,19 @@ pub fn convert(request: &Request) -> Result<Outcome, ConvertError> {
     })
 }
 
-fn output_path(input: &Path, dir: &Path, target: Format) -> Result<PathBuf, ConvertError> {
+fn output_path(
+    input: &Path,
+    dir: &Path,
+    target: Format,
+    attempt: u32,
+) -> Result<PathBuf, ConvertError> {
     let mut name = input
         .file_stem()
         .ok_or_else(|| ConvertError::new(ErrorCode::NotFound, "nama file tidak valid"))?
         .to_owned();
+    if attempt > 0 {
+        name.push(format!(" ({attempt})"));
+    }
     name.push(".");
     name.push(target.extensions()[0]);
     Ok(dir.join(name))
