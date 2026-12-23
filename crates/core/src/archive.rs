@@ -73,6 +73,8 @@ enum Kind {
 struct Entry {
     name: String,
     kind: Kind,
+    /// Hanya Unix yang punya izin eksekusi.
+    #[cfg_attr(not(unix), allow(dead_code))]
     executable: bool,
     modified: Option<SystemTime>,
 }
