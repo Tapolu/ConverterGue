@@ -472,11 +472,20 @@ fn is_executable(_: &fs::Metadata) -> bool {
     false
 }
 
+/// Folder tidak dibuka: Windows menolak `File::open` pada folder.
+fn open_source(source: &Source) -> io::Result<(Option<File>, fs::Metadata)> {
+    if source.dir {
+        return Ok((None, fs::metadata(&source.path)?));
+    }
+    let file = File::open(&source.path)?;
+    let meta = file.metadata()?;
+    Ok((Some(file), meta))
+}
+
 fn write_tar<W: Write>(out: W, sources: &[Source]) -> Result<W, ConvertError> {
     let mut builder = tar::Builder::new(out);
     for source in sources {
-        let file = File::open(&source.path)?;
-        let meta = file.metadata()?;
+        let (file, meta) = open_source(source)?;
         let size = if source.dir { 0 } else { meta.len() };
         // Header dibuat sendiri supaya nama dan ID user tidak ikut tersimpan.
         let mut header = tar::Header::new_gnu();
@@ -491,15 +500,15 @@ fn write_tar<W: Write>(out: W, sources: &[Source]) -> Result<W, ConvertError> {
             .ok()
             .and_then(|t| t.duration_since(UNIX_EPOCH).ok());
         header.set_mtime(mtime.map_or(0, |d| d.as_secs()));
-        if source.dir {
-            header.set_entry_type(tar::EntryType::Directory);
-            builder.append_data(&mut header, format!("{}/", source.name), io::empty())?;
-        } else {
+        if let Some(file) = file {
             let mut content = file.take(size);
             builder.append_data(&mut header, &source.name, &mut content)?;
             if content.limit() != 0 {
                 return Err(changed(source));
             }
+        } else {
+            header.set_entry_type(tar::EntryType::Directory);
+            builder.append_data(&mut header, format!("{}/", source.name), io::empty())?;
         }
     }
     Ok(builder.into_inner()?)
@@ -512,8 +521,7 @@ fn write_zip(out: impl Write + Seek, sources: &[Source]) -> Result<(), ConvertEr
     };
     let mut writer = ZipWriter::new(out);
     for source in sources {
-        let mut file = File::open(&source.path)?;
-        let meta = file.metadata()?;
+        let (file, meta) = open_source(source)?;
         let modified = meta
             .modified()
             .ok()
@@ -524,15 +532,15 @@ fn write_zip(out: impl Write + Seek, sources: &[Source]) -> Result<(), ConvertEr
             .last_modified_time(modified)
             .unix_permissions(if is_executable(&meta) { 0o755 } else { 0o644 })
             .large_file(meta.len() >= u64::from(u32::MAX));
-        if source.dir {
-            writer
-                .add_directory(source.name.as_str(), options)
-                .map_err(error)?;
-        } else {
+        if let Some(mut file) = file {
             writer
                 .start_file(source.name.as_str(), options)
                 .map_err(error)?;
             io::copy(&mut file, &mut writer)?;
+        } else {
+            writer
+                .add_directory(source.name.as_str(), options)
+                .map_err(error)?;
         }
     }
     writer.finish().map_err(error)?.flush()?;

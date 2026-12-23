@@ -392,8 +392,19 @@ impl Slot<'_> {
     fn commit_dir(&self, staged: &Path) -> Result<PathBuf, ConvertError> {
         self.commit(|path| {
             if cfg!(windows) {
-                // Rename folder di Windows gagal sendiri kalau tujuannya sudah ada.
-                return std::fs::rename(staged, path);
+                // Untuk tujuan yang sudah ada, Windows menjawab "access denied" (bukan
+                // "already exists") dan folder kosong bisa terganti. Periksa dulu.
+                let taken = || std::io::Error::from(std::io::ErrorKind::AlreadyExists);
+                if path.symlink_metadata().is_ok() {
+                    return Err(taken());
+                }
+                return std::fs::rename(staged, path).map_err(|e| {
+                    if path.symlink_metadata().is_ok() {
+                        taken()
+                    } else {
+                        e
+                    }
+                });
             }
             // Di Unix, rename bisa mengganti folder kosong. Klaim namanya dulu dengan create_dir.
             std::fs::create_dir(path)?;

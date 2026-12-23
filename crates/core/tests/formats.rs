@@ -137,8 +137,14 @@ fn spreadsheet_formulas_are_reported_or_neutralized() {
 #[test]
 fn markdown_and_text() {
     let md = "# Judul & isi\n\nHalo **tebal** <script>alert(1)</script> [x](JaVa&#x0A;script:alert(1)) [y](https://a.id)\n\n1. satu\n2. dua\n   - anak\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```\nkode <b>\n```\n";
-    let (html, warnings) = text("a <b>.md", md, Format::Html, Options::default()).unwrap();
-    assert!(html.contains("<title>a &lt;b&gt;</title>"));
+    // Windows melarang "<" dan ">" di nama file.
+    let (name, title) = if cfg!(windows) {
+        ("a & b.md", "<title>a &amp; b</title>")
+    } else {
+        ("a <b>.md", "<title>a &lt;b&gt;</title>")
+    };
+    let (html, warnings) = text(name, md, Format::Html, Options::default()).unwrap();
+    assert!(html.contains(title));
     assert!(html.contains("<h1>Judul &amp; isi</h1>") && html.contains("<strong>tebal</strong>"));
     assert!(html.contains("&lt;script&gt;") && !html.contains("<script"));
     assert!(html.contains("<a href=\"\">x</a>") && html.contains("<a href=\"https://a.id\">y</a>"));
@@ -498,4 +504,19 @@ fn a_background_image_is_a_small_copy_and_the_source_is_untouched() {
 
     store.set_background_image(None).unwrap();
     assert!(store.background_image().unwrap().is_none());
+}
+
+#[test]
+fn extracting_never_replaces_an_existing_folder() {
+    let dir = TempDir::new().unwrap();
+    let zip = dir.path().join("x.zip");
+    zip_with(&zip, &[("a", b"1"), ("b", b"2")]);
+    fs::create_dir(dir.path().join("x")).unwrap();
+    fs::create_dir(dir.path().join("x (1)")).unwrap();
+    fs::write(dir.path().join("x (1)/milik-orang"), "jangan diganti").unwrap();
+
+    let done = run(&zip, Format::Folder, Options::default()).unwrap();
+    assert_eq!(done.output, dir.path().join("x (2)"));
+    assert_eq!(fs::read_dir(dir.path().join("x")).unwrap().count(), 0);
+    assert_eq!(fs::read_dir(dir.path().join("x (1)")).unwrap().count(), 1);
 }
