@@ -51,7 +51,7 @@ Terakhir diperbarui: 23 Desember 2026, setelah kustomisasi tampilan.
 - H.264 lewat VideoToolbox (dipakai kalau FFmpeg tidak punya x264) sudah dicoba tangan, tapi belum ada tes otomatisnya.
 - Riwayat hanya mencatat pekerjaan dari app, bukan CLI. Bantuan (`--help`) CLI hanya bahasa Indonesia.
 - Gambar animasi hanya diambil satu frame; metadata EXIF selalu dihapus.
-- Di daftar sekitar 10.000 file, UI masih tersendat sampai 1 detik.
+- Di daftar sekitar 10.000 file, UI masih tersendat sampai 2 detik.
 - Installer Windows dan workflow CI belum pernah dijalankan.
 - Saat nama hasil bentrok, app memakai nama baru ("foto (1).jpg"), sedangkan CLI gagal kecuali diberi `--rename`.
 - Windows, Linux, dan Intel Mac belum dites.
