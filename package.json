@@ -1,8 +1,10 @@
 {
   "name": "convertergue",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
+    "notices": "python3 scripts/notices.py",
     "cli": "cargo run -q -p convertergue-cli --",
     "app": "pnpm --filter @convertergue/client tauri dev",
     "app:build": "pnpm --filter @convertergue/client tauri build",

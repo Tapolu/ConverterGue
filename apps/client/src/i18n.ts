@@ -164,7 +164,7 @@ const id = {
     noPresets: "Belum ada preset. Simpan dari halaman Konversi setelah memilih tujuan.",
     deletePreset: (name: string) => `Hapus preset ${name}`,
     about: "Tentang",
-    version: (v: string) => `ConverterGue ${v}. Konversi tidak memakai internet.`,
+    version: (v: string) => `ConverterGue ${v}. Lisensi Apache-2.0. Konversi tidak memakai internet.`,
     storage: "Pengaturan, preset, dan riwayat tidak akan tersimpan setelah app ditutup:",
   },
 };
@@ -333,7 +333,7 @@ const en: Dict = {
     noPresets: "No presets yet. Save one from the Convert page after choosing a target.",
     deletePreset: (name) => `Delete preset ${name}`,
     about: "About",
-    version: (v) => `ConverterGue ${v}. Converting does not use the internet.`,
+    version: (v) => `ConverterGue ${v}. Apache-2.0 license. Converting does not use the internet.`,
     storage: "Settings, presets, and history will be lost when the app closes:",
   },
 };

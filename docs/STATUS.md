@@ -24,13 +24,14 @@ Terakhir diperbarui: 23 Desember 2026, setelah M6 (draf lokal website, panduan, 
 
 ## Keputusan owner
 
+- Lisensi Apache-2.0.
 - Nama ConverterGue, lokal dulu tanpa push, macOS lalu Windows, CLI-first.
 - Mulai dari M0-M1, FFmpeg menyusul, config boleh berubah.
 
 ## Belum diputuskan
 
 - Apakah FFmpeg dibundel (butuh build LGPL sendiri dan tinjauan paten codec).
-- Lisensi final (usulan Apache-2.0), package ID final, cara build Windows.
+- Package ID final, cara build Windows.
 
 ## Batas yang diketahui
 

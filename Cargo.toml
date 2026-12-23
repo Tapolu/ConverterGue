@@ -4,6 +4,7 @@ members = ["crates/core", "apps/cli", "apps/client/src-tauri"]
 default-members = ["crates/core", "apps/cli"]
 
 [workspace.package]
+license = "Apache-2.0"
 version = "0.1.0"
 edition = "2024"
 publish = false

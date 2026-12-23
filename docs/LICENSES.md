@@ -18,4 +18,9 @@ FFmpeg tidak dibagikan bersama app; pengguna memakai miliknya sendiri. Hasil aud
 | Build sendiri tanpa komponen GPL | LGPL-2.1-or-later | mungkin, dengan notice dan source; paten codec perlu ditinjau |
 | Build dengan `--enable-nonfree` | tidak bisa dibagikan | tidak |
 
-Belum dilakukan: audit paket npm, target Windows, `cargo deny`, dan THIRD_PARTY_NOTICES.
+ConverterGue sendiri berlisensi Apache-2.0 (`LICENSE`). `pnpm notices` membuat ulang
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) dari dependency yang ikut di binary macOS arm64, termasuk paket
+npm yang ikut di tampilan. Jalankan lagi setiap dependency berubah. Kedua file ikut di dalam `.app`, di
+`Contents/Resources`.
+
+Belum dilakukan: target Windows, Intel, dan Linux, serta `cargo deny`.

@@ -20,3 +20,5 @@ App desktop: `pnpm app`. Butuh Rust (via rustup), Node 26, pnpm, dan
 
 Dokumen: [panduan](docs/PANDUAN.md), [installer](docs/INSTALL.md), [QC](docs/QC.md), [status](docs/STATUS.md),
 [draf rilis](docs/rilis/v0.1.0-draft.md). Draf website ada di `website/`.
+
+Lisensi [Apache-2.0](LICENSE). Komponen pihak ketiga ada di [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
