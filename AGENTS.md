@@ -33,7 +33,7 @@ Rust dipasang lewat Homebrew `rustup`, jadi PATH butuh `/opt/homebrew/opt/rustup
 
 ## Pembagian kerja
 
-Sesi utama merangkap orchestrator, arsitek, dan implementer. Reviewer di `.claude/agents` dipakai di akhir milestone:
+Sesi utama merangkap orchestrator, arsitek, dan implementer. Reviewer dipakai di akhir milestone:
 
 | Perubahan | Reviewer |
 |---|---|
@@ -47,4 +47,3 @@ Paralel hanya untuk file yang tidak beririsan, dan setelah kontrak di `crates/co
 ## Izin
 
 Tanya owner sebelum push, publish, tag, deploy, membeli apa pun, atau menetapkan lisensi.
-Sumber skill dan alasan yang ditolak: `.claude/SOURCES.md`.

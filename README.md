@@ -1,6 +1,11 @@
 # ConverterGue
 
-Konverter file yang jalan di komputer sendiri, tanpa upload dan tanpa akun. Masih tahap awal (v0.1.0, belum dirilis).
+Konverter file yang jalan di komputer sendiri, tanpa upload dan tanpa akun. Masih tahap awal (v0.1.0).
+
+**Unduh:** [Releases](https://github.com/Tapolu/ConverterGue/releases) untuk macOS (Apple Silicon) dan Windows
+(belum dicoba). Cara pasang ada di [docs/INSTALL.md](docs/INSTALL.md). Android belum tersedia.
+
+## Dari source
 
 ```sh
 pnpm install
