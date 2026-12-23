@@ -104,8 +104,8 @@ pub struct Settings {
     pub pattern: Pattern,
     /// Panduan awal sudah ditutup.
     pub onboarded: bool,
-    /// Kepekatan panel di atas gambar latar, dalam persen.
-    pub panel_opacity: u8,
+    /// Kepekatan panel di atas latar, dalam persen.
+    pub surface_opacity: u8,
 }
 
 impl Default for Settings {
@@ -117,7 +117,7 @@ impl Default for Settings {
             template: Template::default(),
             pattern: Pattern::default(),
             onboarded: false,
-            panel_opacity: 90,
+            surface_opacity: 50,
         }
     }
 }

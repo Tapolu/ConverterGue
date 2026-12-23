@@ -89,3 +89,15 @@ export function Icon({ name }: { name: keyof typeof SMALL }) {
     </svg>
   );
 }
+
+/** Logo ConverterGue (sama dengan ikon app), diwarnai mengikuti template. */
+export function Logo({ className }: { className: string }) {
+  return (
+    <svg viewBox="100 100 824 824" aria-hidden="true" className={`shrink-0 ${className}`}>
+      <rect x="100" y="100" width="824" height="824" rx="185" className="fill-accent" />
+      <path className="fill-on-accent opacity-60" d="M334 236h266a44 44 0 0 1 44 44v50H436a74 74 0 0 0-74 74v308h-28a44 44 0 0 1-44-44V280a44 44 0 0 1 44-44z" />
+      <path className="fill-on-accent" d="M450 372h166l128 128v244a44 44 0 0 1-44 44H450a44 44 0 0 1-44-44V416a44 44 0 0 1 44-44z" />
+      <path fill="none" className="stroke-accent" strokeWidth="52" strokeLinecap="round" strokeLinejoin="round" d="M486 628h170M588 560l68 68-68 68" />
+    </svg>
+  );
+}

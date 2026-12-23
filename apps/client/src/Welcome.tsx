@@ -1,5 +1,5 @@
 import { useT } from "./i18n";
-import { Icon } from "./icons";
+import { Icon, Logo } from "./icons";
 import type { AppInfo } from "./ipc";
 import { MediaSettings } from "./MediaSettings";
 import { heading, muted, panel, primary } from "./ui";
@@ -22,10 +22,13 @@ export function Welcome({ info, run, onDone }: { info: AppInfo; run: Run; onDone
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-2xl flex-col gap-3 p-4">
-        <div className={`${panel} p-5`}>
-          <h2 className="text-2xl font-semibold tracking-tight">{t.welcome.title}</h2>
-          <p className={`mt-1 ${muted}`}>{t.welcome.intro}</p>
+      <div className="mx-auto flex max-w-5xl flex-col gap-3 p-4">
+        <div className={`${panel} flex items-center gap-4 p-5`}>
+          <Logo className="size-14" />
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">{t.welcome.title}</h2>
+            <p className={`mt-1 ${muted}`}>{t.welcome.intro}</p>
+          </div>
         </div>
         {ready(t.welcome.basic, t.welcome.basicReady, true)}
         {ready(

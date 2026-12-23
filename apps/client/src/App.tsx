@@ -4,8 +4,8 @@ import { HistoryView } from "./HistoryView";
 import { SettingsView } from "./SettingsView";
 import { LangContext, useT } from "./i18n";
 import { useAppearance, useTheme } from "./theme";
-import { KindIcon } from "./icons";
-import { navButton, panel } from "./ui";
+import { Logo } from "./icons";
+import { column, navButton, panel } from "./ui";
 import { useQueue } from "./useQueue";
 import { ErrorHelp, OpenMedia } from "./ErrorHelp";
 import { saveSettings } from "./ipc";
@@ -17,10 +17,9 @@ type Page = (typeof PAGES)[number];
 function Nav({ page, onPage }: { page: Page; onPage: (page: Page) => void }) {
   const t = useT();
   return (
-    <header className="flex items-center gap-3 border-b border-accent/30 bg-brand px-4 py-2.5">
-      <span className="grid size-8 place-items-center rounded-lg bg-accent text-on-accent">
-        <KindIcon kind="data" />
-      </span>
+    <header className="border-b border-accent/30 bg-brand px-3 py-2.5">
+      <div className={`${column} flex items-center gap-3`}>
+      <Logo className="size-8" />
       <span aria-hidden="true" className="font-semibold tracking-tight">
         ConverterGue
       </span>
@@ -37,6 +36,7 @@ function Nav({ page, onPage }: { page: Page; onPage: (page: Page) => void }) {
         </button>
       ))}
       </nav>
+      </div>
     </header>
   );
 }

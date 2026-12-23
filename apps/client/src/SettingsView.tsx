@@ -3,6 +3,7 @@ import type { Lang, Preset, Settings } from "./bindings";
 import { targetLabel, useT } from "./i18n";
 import { type AppInfo, deletePreset, saveSettings } from "./ipc";
 import { MediaSettings } from "./MediaSettings";
+import { Logo } from "./icons";
 import { button, field, heading, muted } from "./ui";
 import type { Run } from "./useQueue";
 
@@ -24,7 +25,7 @@ export function SettingsView({ info, presets, run, reload, focusMedia }: Props &
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3 *:card *:rounded-lg *:p-5">
+      <div className="mx-auto flex max-w-5xl flex-col gap-3 p-3 *:card *:rounded-lg *:p-5">
       {info.storageError && (
         <p role="alert" className="text-sm font-medium text-danger">
           {t.settings.storage} {info.storageError}
@@ -88,7 +89,10 @@ export function SettingsView({ info, presets, run, reload, focusMedia }: Props &
 
       <section>
         <h2 className={heading}>{t.settings.about}</h2>
-        <p className={`mt-1 ${muted}`}>{t.settings.version(info.version)}</p>
+        <div className="mt-2 flex items-center gap-3">
+          <Logo className="size-12" />
+          <p className={muted}>{t.settings.version(info.version)}</p>
+        </div>
         <button type="button" className={`${button} mt-2`} onClick={() => set({ onboarded: false })}>
           {t.welcome.again}
         </button>

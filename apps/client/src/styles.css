@@ -132,6 +132,11 @@
 }
 
 @layer base {
+  /* Semua ukuran memakai rem, jadi seluruh tampilan ikut membesar bersama jendela. */
+  html {
+    font-size: clamp(16px, min(1.25vw, 2vh), 22px);
+  }
+
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

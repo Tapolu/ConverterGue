@@ -84,9 +84,9 @@ historyDays: number, template: Template, pattern: Pattern,
  */
 onboarded: boolean, 
 /**
- * Kepekatan panel di atas gambar latar, dalam persen.
+ * Kepekatan panel di atas latar, dalam persen.
  */
-panelOpacity: number, };
+surfaceOpacity: number, };
 
 export type Preset = { id: number, name: string, target: Format, options: Options, };
 

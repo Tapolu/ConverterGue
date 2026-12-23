@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import type { Format, Job, Preset, Route } from "./bindings";
 import { formatLabel, targetLabel, useT } from "./i18n";
-import { type Kind, KindIcon, kindOf } from "./icons";
+import { type Kind, KindIcon, Logo, kindOf } from "./icons";
 import { cancelJobs, packJobs, pickFiles, removeJobs, revealOutput, startJobs } from "./ipc";
 import { JobRow } from "./JobRow";
 import {
@@ -18,7 +18,7 @@ import {
 } from "./jobs";
 import { OptionsBar } from "./OptionsBar";
 import { OutputFolder } from "./OutputFolder";
-import { button, field, muted, panel, primary } from "./ui";
+import { button, column, field, muted, panel, primary } from "./ui";
 import type { Run } from "./useQueue";
 
 const KIND_ORDER: Kind[] = ["image", "video", "audio", "data", "text", "archive"];
@@ -76,12 +76,10 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
       >
         {jobs.length === 0 ? (
           <div
-            className={`${panel} flex min-h-full flex-col justify-center gap-8 border-2! border-dashed! px-8 py-8 ${dragging ? "border-accent!" : "border-edge/50!"}`}
+            className={`${panel} ${column} flex min-h-full flex-col justify-center gap-8 border-2! border-dashed! px-8 py-8 ${dragging ? "border-accent!" : "border-edge/50!"}`}
           >
             <div>
-              <span className="mb-4 grid size-14 place-items-center rounded-lg bg-accent text-on-accent *:scale-150">
-                <KindIcon kind="folder" />
-              </span>
+              <Logo className="mb-4 size-16" />
               <p className="text-2xl font-semibold tracking-tight text-balance">{dragging ? t.dropHere : t.dropHint}</p>
               <p className={`mt-1 ${muted}`}>{t.local}</p>
               <div className="mt-5 flex items-center gap-2">
@@ -111,7 +109,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
             </div>
           </div>
         ) : (
-          <>
+          <div className={column}>
             <div className={`${panel} flex flex-wrap items-center gap-2 p-2`}>
               <button type="button" className={button} onClick={() => run(pickFiles())}>
                 {t.addFiles}
@@ -198,12 +196,13 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
                 </select>
               </div>
             )}
-          </>
+          </div>
         )}
       </main>
 
       {jobs.length > 0 && (
-        <footer className={`${panel} mx-3 mb-3 flex flex-col gap-3 px-4 py-3`}>
+        <div className="px-3 pb-3">
+        <footer className={`${panel} ${column} flex flex-col gap-3 px-4 py-3`}>
           <OptionsBar jobs={jobs} chosen={chosen} draft={draft} onDraft={setDraft} run={run} reload={reload} />
           <div className="flex flex-wrap items-center gap-3">
             <OutputFolder dir={outputDir} run={run} />
@@ -222,6 +221,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
             </div>
           </div>
         </footer>
+        </div>
       )}
     </>
   );

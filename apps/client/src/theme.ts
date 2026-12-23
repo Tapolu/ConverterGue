@@ -21,7 +21,7 @@ export function useTheme(theme: Theme) {
 export function useAppearance(settings: Settings | undefined, image: string | null | undefined) {
   const template = settings?.template;
   const pattern = settings?.pattern;
-  const opacity = settings?.panelOpacity;
+  const opacity = settings?.surfaceOpacity;
   useEffect(() => {
     const { dataset } = document.documentElement;
     if (template) dataset.template = template;
@@ -32,10 +32,9 @@ export function useAppearance(settings: Settings | undefined, image: string | nu
     if (image) dataset.image = "";
     else delete dataset.image;
     style.setProperty("--wallpaper", image ? `url("${image}")` : "none");
-    // Tanpa gambar tidak ada yang perlu ditembus, jadi panel solid.
-    style.setProperty("--solid", image && opacity !== undefined ? `${clampOpacity(opacity)}%` : "100%");
+    if (opacity !== undefined) style.setProperty("--solid", `${clampOpacity(opacity)}%`);
   }, [image, opacity]);
 }
 
-export const MIN_OPACITY = 60;
+export const MIN_OPACITY = 30;
 export const clampOpacity = (percent: number) => Math.min(100, Math.max(MIN_OPACITY, percent));

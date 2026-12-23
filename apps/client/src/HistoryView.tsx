@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import type { HistoryItem, JobState } from "./bindings";
 import { ErrorHelp } from "./ErrorHelp";
 import { useT } from "./i18n";
-import { Icon } from "./icons";
+import { Icon, Logo } from "./icons";
 import { clearHistory, getHistory, revealHistory } from "./ipc";
 import { formatBytes } from "./jobs";
-import { button, field, link, muted, panel } from "./ui";
+import { button, column, field, link, muted, panel } from "./ui";
 import type { Run } from "./useQueue";
 
 const FILTERS: JobState[] = ["completed", "failed", "cancelled"];
@@ -33,7 +33,10 @@ export function HistoryView({ enabled, run }: { enabled: boolean; run: Run }) {
   if (items.length === 0) {
     return (
       <main className="flex-1 p-3">
-        <p className={`${panel} px-4 py-4 ${muted}`}>{enabled ? t.history.empty : t.history.off}</p>
+        <div className={`${panel} ${column} flex items-center gap-3 px-4 py-4`}>
+          <Logo className="size-10" />
+          <p className={muted}>{enabled ? t.history.empty : t.history.off}</p>
+        </div>
       </main>
     );
   }
@@ -42,7 +45,7 @@ export function HistoryView({ enabled, run }: { enabled: boolean; run: Run }) {
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto p-3">
-      <div className={`${panel} px-4 py-3`}>
+      <div className={`${panel} ${column} px-4 py-3`}>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm">
           {t.history.filter}

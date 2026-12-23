@@ -24,9 +24,9 @@ export function AppearanceSettings({ info, set, run, reload }: Props) {
   const { settings, backgroundImage } = info;
   // Disimpan saat slider dilepas, bukan di setiap geseran.
   const [dragged, setDragged] = useState<number>();
-  const opacity = dragged ?? clampOpacity(settings.panelOpacity);
+  const opacity = dragged ?? clampOpacity(settings.surfaceOpacity);
   const commit = () => {
-    if (dragged !== undefined) set({ panelOpacity: dragged });
+    if (dragged !== undefined) set({ surfaceOpacity: dragged });
     setDragged(undefined);
   };
   const row = "flex items-center justify-between gap-3 text-sm";
@@ -105,8 +105,7 @@ export function AppearanceSettings({ info, set, run, reload }: Props) {
         </span>
       </div>
 
-      {backgroundImage && (
-        <label className={row}>
+      <label className={row}>
           <span>{t.appearance.opacity}</span>
           <span className="flex w-48 items-center gap-2">
             <input
@@ -123,8 +122,7 @@ export function AppearanceSettings({ info, set, run, reload }: Props) {
             />
             <output className="w-10 text-right tabular-nums">{opacity}%</output>
           </span>
-        </label>
-      )}
+      </label>
     </section>
   );
 }

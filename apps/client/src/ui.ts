@@ -11,3 +11,5 @@ export const link = "font-medium text-accent underline underline-offset-2 hover:
 export const navButton = "h-8 rounded-md px-4 text-sm font-medium text-ink hover:bg-canvas/60 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent";
 export const heading = "text-sm font-semibold text-accent";
 export const panel = "card rounded-lg";
+/** Lebar isi yang sama di semua halaman. */
+export const column = "mx-auto w-full max-w-5xl";
