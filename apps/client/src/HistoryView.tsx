@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { HistoryItem, JobState } from "./bindings";
+import { ErrorHelp } from "./ErrorHelp";
 import { useT } from "./i18n";
 import { Icon } from "./icons";
 import { clearHistory, getHistory, revealHistory } from "./ipc";
@@ -90,7 +91,12 @@ export function HistoryView({ enabled, run }: { enabled: boolean; run: Run }) {
                 {item.state === "failed" && <Icon name="alert" />}
                 {t.state[item.state]}
               </span>
-              {item.error && <span>{t.errors[item.error]}</span>}
+              {item.error && (
+                <>
+                  <span>{t.errors[item.error]}</span>
+                  <ErrorHelp code={item.error} />
+                </>
+              )}
               {item.outputName && (
                 <>
                   <span className="min-w-0 truncate">

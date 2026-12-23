@@ -21,14 +21,14 @@ const snap = (revision: number, jobs: Job[]): Snapshot => ({ revision, outputDir
 
 window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never;
 
-function setup(initial: Snapshot, presets: Preset[] = [], history: HistoryItem[] = []) {
+function setup(initial: Snapshot, presets: Preset[] = [], history: HistoryItem[] = [], over: Partial<Settings> = {}) {
   const calls = vi.fn();
   let media = { path: null as string | null, version: null as string | null, license: "GPL", found: "/opt/ffmpeg", error: null };
-  let settings: Settings = { lang: "id", theme: "system", historyDays: 30, template: "green", panelOpacity: 90 };
+  let settings: Settings = { lang: "id", theme: "system", historyDays: 30, template: "sage", pattern: "dots", onboarded: true, panelOpacity: 90, ...over };
   mockIPC(
     (cmd, args) => {
       if (cmd === "snapshot") return initial;
-      if (cmd === "app_info") return { version: "0", routes: [route("png", "jpeg")], settings, storageError: null, backgroundImage: null };
+      if (cmd === "app_info") return { version: "0", platform: "macos", routes: [route("png", "jpeg")], settings, storageError: null, backgroundImage: null };
       if (cmd === "presets") return presets;
       if (cmd === "history") return history;
       if (cmd === "media_status") return media;
@@ -97,7 +97,7 @@ test("hasil, kegagalan, dan error aksi ditampilkan", async () => {
   expect(await screen.findByText("a.jpg, 1,5 KB")).toBeTruthy();
   expect(screen.getByText("format file tidak dikenali")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Buka lokasi a.jpg" }));
-  expect((await screen.findByRole("alert")).textContent).toBe("file hasil sudah dihapus");
+  expect((await screen.findByRole("alert")).textContent).toContain("file hasil sudah dihapus");
 });
 
 test("preset mengisi tujuan dan opsi, dan bisa disimpan", async () => {
@@ -177,4 +177,20 @@ test("FFmpeg baru dipakai setelah dipilih di Pengaturan", async () => {
   expect(calls).not.toHaveBeenCalledWith("use_found_media", expect.anything());
   fireEvent.click(use);
   expect(await screen.findByText(/FFmpeg 9.1 \(GPL\)/)).toBeTruthy();
+});
+
+test("panduan awal tampil sekali, lalu bisa ditutup", async () => {
+  const calls = setup(snap(1, []), [], [], { onboarded: false });
+  fireEvent.click(await screen.findByRole("button", { name: "Mulai pakai" }));
+  expect(await screen.findByRole("button", { name: "Pengaturan" })).toBeTruthy();
+  expect(calls).toHaveBeenCalledWith("save_settings", { settings: expect.objectContaining({ onboarded: true }) });
+});
+
+test("error FFmpeg punya alasan dan link ke pengaturan", async () => {
+  const error = { code: "ENGINE_MISSING" as const, message: "butuh FFmpeg" };
+  setup(snap(1, [job({ state: "unsupported", routes: [], error })]));
+  fireEvent.click(await screen.findByRole("button", { name: "Kenapa gagal?" }));
+  expect(screen.getByText(/punya encoder/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Buka pengaturan FFmpeg" }));
+  expect(await screen.findByRole("heading", { name: "Audio dan video" })).toBeTruthy();
 });

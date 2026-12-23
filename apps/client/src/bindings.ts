@@ -70,13 +70,19 @@ export type Lang = "id" | "en";
 
 export type Theme = "system" | "light" | "dark";
 
-export type Template = "green" | "cobalt" | "tomato" | "violet" | "magenta" | "graphite";
+export type Template = "sage" | "teal" | "sky" | "periwinkle" | "lavender" | "orchid" | "rose" | "coral" | "amber" | "slate";
+
+export type Pattern = "plain" | "dots" | "grid" | "lines";
 
 export type Settings = { lang: Lang, theme: Theme, 
 /**
  * Lama riwayat disimpan. 0 berarti riwayat dimatikan.
  */
-historyDays: number, template: Template, 
+historyDays: number, template: Template, pattern: Pattern, 
+/**
+ * Panduan awal sudah ditutup.
+ */
+onboarded: boolean, 
 /**
  * Kepekatan panel di atas gambar latar, dalam persen.
  */

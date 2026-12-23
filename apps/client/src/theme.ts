@@ -20,12 +20,17 @@ export function useTheme(theme: Theme) {
 /** Template warna dan gambar latar. CSP melarang atribut style, jadi lewat CSSOM. */
 export function useAppearance(settings: Settings | undefined, image: string | null | undefined) {
   const template = settings?.template;
+  const pattern = settings?.pattern;
   const opacity = settings?.panelOpacity;
   useEffect(() => {
-    if (template) document.documentElement.dataset.template = template;
-  }, [template]);
+    const { dataset } = document.documentElement;
+    if (template) dataset.template = template;
+    if (pattern) dataset.pattern = pattern;
+  }, [template, pattern]);
   useEffect(() => {
-    const { style } = document.documentElement;
+    const { style, dataset } = document.documentElement;
+    if (image) dataset.image = "";
+    else delete dataset.image;
     style.setProperty("--wallpaper", image ? `url("${image}")` : "none");
     // Tanpa gambar tidak ada yang perlu ditembus, jadi panel solid.
     style.setProperty("--solid", image && opacity !== undefined ? `${clampOpacity(opacity)}%` : "100%");

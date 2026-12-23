@@ -24,6 +24,7 @@ fn typescript_bindings_are_current() {
         Lang::decl(&cfg),
         Theme::decl(&cfg),
         Template::decl(&cfg),
+        Pattern::decl(&cfg),
         Settings::decl(&cfg),
         Preset::decl(&cfg),
         HistoryItem::decl(&cfg),

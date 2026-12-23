@@ -15,7 +15,7 @@ interface Props {
   reload: () => Promise<void>;
 }
 
-export function SettingsView({ info, presets, run, reload }: Props) {
+export function SettingsView({ info, presets, run, reload, focusMedia }: Props & { focusMedia: boolean }) {
   const t = useT();
   const { settings } = info;
   const set = (change: Partial<Settings>) => run(saveSettings({ ...settings, ...change }).then(reload));
@@ -60,7 +60,7 @@ export function SettingsView({ info, presets, run, reload }: Props) {
 
       <AppearanceSettings info={info} set={set} run={run} reload={reload} />
 
-      <MediaSettings run={run} />
+      <MediaSettings run={run} platform={info.platform} focus={focusMedia} />
 
       <section>
         <h2 className={heading}>{t.settings.presets}</h2>
@@ -89,6 +89,9 @@ export function SettingsView({ info, presets, run, reload }: Props) {
       <section>
         <h2 className={heading}>{t.settings.about}</h2>
         <p className={`mt-1 ${muted}`}>{t.settings.version(info.version)}</p>
+        <button type="button" className={`${button} mt-2`} onClick={() => set({ onboarded: false })}>
+          {t.welcome.again}
+        </button>
       </section>
       </div>
     </main>

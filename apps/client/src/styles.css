@@ -18,7 +18,7 @@
   --accent-shade: #000000;
   --wash: color-mix(in srgb, var(--accent) 12%, var(--canvas));
   --solid: 100%;
-  --shadow: 0 2px 0 rgb(0 0 0 / 0.12);
+  --shadow: 0 1px 3px rgb(20 30 25 / 0.08);
   --danger: #b42318;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2355625b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E");
 }
@@ -36,40 +36,80 @@
   --on-accent: #0a1410;
   --accent-shade: #ffffff;
   --wash: color-mix(in srgb, var(--accent) 18%, var(--canvas));
-  --shadow: 0 2px 0 rgb(0 0 0 / 0.5);
+  --shadow: 0 1px 3px rgb(0 0 0 / 0.4);
   --danger: #ff9b8f;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a3b0a8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E");
 }
 
 /*
- * Template warna. --bg latar jendela, --brand warna header (selalu pekat, teksnya putih),
- * --accent untuk tombol dan teks, dengan nilai sendiri untuk gelap supaya tetap terbaca.
- * Atribut yang sama dipakai <html> dan contoh kecil di Pengaturan.
+ * Template warna. Setiap template hanya menentukan aksen (lembut, tapi tetap terbaca sebagai teks);
+ * latar dan header adalah campuran tipisnya. Atribut yang sama dipakai <html> dan contoh kecil.
  */
-[data-template="green"] { --bg: #d9e6dc; --brand: #12663a; --accent: #12663a; }
-[data-template="cobalt"] { --bg: #dbe1f6; --brand: #1740d6; --accent: #1740d6; }
-[data-template="tomato"] { --bg: #f4ddd2; --brand: #c2270c; --accent: #b4230a; }
-[data-template="violet"] { --bg: #e5dbf6; --brand: #5b1fd0; --accent: #5b1fd0; }
-[data-template="magenta"] { --bg: #f5d9e7; --brand: #ad0a5c; --accent: #ad0a5c; }
-[data-template="graphite"] { --bg: #dededc; --brand: #1c1c1f; --accent: #1c1c1f; }
-[data-theme="dark"][data-template="green"], [data-theme="dark"] [data-template="green"] { --bg: #0b1a11; --accent: #5fe396; }
-[data-theme="dark"][data-template="cobalt"], [data-theme="dark"] [data-template="cobalt"] { --bg: #0a1030; --accent: #8fadff; }
-[data-theme="dark"][data-template="tomato"], [data-theme="dark"] [data-template="tomato"] { --bg: #240f09; --accent: #ff8f70; }
-[data-theme="dark"][data-template="violet"], [data-theme="dark"] [data-template="violet"] { --bg: #160c2e; --accent: #bfa8ff; }
-[data-theme="dark"][data-template="magenta"], [data-theme="dark"] [data-template="magenta"] { --bg: #260918; --accent: #ff80bd; }
-[data-theme="dark"][data-template="graphite"], [data-theme="dark"] [data-template="graphite"] { --bg: #0e0e10; --brand: #34343a; --accent: #ececee; }
+[data-template="sage"] { --accent: #3b7554; }
+[data-template="teal"] { --accent: #1f7178; }
+[data-template="sky"] { --accent: #2a6b99; }
+[data-template="periwinkle"] { --accent: #535eb4; }
+[data-template="lavender"] { --accent: #7651a8; }
+[data-template="orchid"] { --accent: #944588; }
+[data-template="rose"] { --accent: #ab4464; }
+[data-template="coral"] { --accent: #ab4f39; }
+[data-template="amber"] { --accent: #87601c; }
+[data-template="slate"] { --accent: #495869; }
+[data-theme="dark"][data-template="sage"], [data-theme="dark"] [data-template="sage"] { --accent: #95d4ad; }
+[data-theme="dark"][data-template="teal"], [data-theme="dark"] [data-template="teal"] { --accent: #88ced2; }
+[data-theme="dark"][data-template="sky"], [data-theme="dark"] [data-template="sky"] { --accent: #95c6ec; }
+[data-theme="dark"][data-template="periwinkle"], [data-theme="dark"] [data-template="periwinkle"] { --accent: #adb6f4; }
+[data-theme="dark"][data-template="lavender"], [data-theme="dark"] [data-template="lavender"] { --accent: #c8aff0; }
+[data-theme="dark"][data-template="orchid"], [data-theme="dark"] [data-template="orchid"] { --accent: #e2a8d8; }
+[data-theme="dark"][data-template="rose"], [data-theme="dark"] [data-template="rose"] { --accent: #f0a8bc; }
+[data-theme="dark"][data-template="coral"], [data-theme="dark"] [data-template="coral"] { --accent: #f2ac99; }
+[data-theme="dark"][data-template="amber"], [data-theme="dark"] [data-template="amber"] { --accent: #e4c181; }
+[data-theme="dark"][data-template="slate"], [data-theme="dark"] [data-template="slate"] { --accent: #b6c3d3; }
 
-/* Latar jendela: warna solid, atau gambar pengguna kalau ada. */
-.backdrop {
+[data-template] {
+  --bg: color-mix(in srgb, var(--accent) 11%, #fbfbfa);
+  --brand: color-mix(in srgb, var(--accent) 20%, var(--canvas));
+  --wash: color-mix(in srgb, var(--accent) 13%, var(--canvas));
+  --accent-hover: color-mix(in srgb, var(--accent) 82%, var(--accent-shade));
+}
+
+[data-theme="dark"][data-template], [data-theme="dark"] [data-template] {
+  --bg: color-mix(in srgb, var(--accent) 7%, #101213);
+}
+
+/* Pola digambar dari warna aksen elemen yang sama. */
+[data-pattern="plain"] { --pattern: none; }
+[data-pattern="dots"] {
+  --pattern: radial-gradient(color-mix(in srgb, var(--accent) 34%, transparent) 1.5px, transparent 2px);
+  --pattern-size: 18px 18px;
+}
+[data-pattern="grid"] {
+  --pattern:
+    linear-gradient(color-mix(in srgb, var(--accent) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent) 1px, transparent 1px);
+  --pattern-size: 24px 24px;
+}
+[data-pattern="lines"] {
+  --pattern: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 13%, transparent) 0 1px, transparent 1px 11px);
+}
+
+.backdrop,
+.backdrop-sample {
   background-color: var(--bg);
-  background-image: var(--wallpaper, none);
+  background-image: var(--pattern, none);
+  background-size: var(--pattern-size, auto);
+}
+
+/* Gambar milik pengguna menggantikan pola. */
+:root[data-image] .backdrop {
+  background-image: var(--wallpaper);
   background-size: cover;
   background-position: center;
 }
 
 /* Permukaan di atas latar. Hanya tembus pandang kalau ada gambar. */
 @utility card {
-  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
   background-color: color-mix(in srgb, var(--canvas) var(--solid), transparent);
   box-shadow: var(--shadow);
 }

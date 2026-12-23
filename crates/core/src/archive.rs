@@ -77,6 +77,26 @@ struct Entry {
     modified: Option<SystemTime>,
 }
 
+/// Nama yang di Windows tidak ditulis apa adanya: "a:b" masuk ke alternate data stream, "NUL" dan
+/// kawan-kawan adalah perangkat (isinya hilang), dan titik atau spasi di akhir dibuang.
+fn windows_would_change(part: &str) -> bool {
+    let stem = part
+        .split('.')
+        .next()
+        .unwrap_or(part)
+        .trim_end()
+        .to_ascii_uppercase();
+    let numbered = |prefix: &str| {
+        stem.strip_prefix(prefix)
+            .is_some_and(|n| n.len() == 1 && matches!(n.as_bytes()[0], b'1'..=b'9'))
+    };
+    part.contains(':')
+        || part.ends_with(['.', ' '])
+        || matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || numbered("COM")
+        || numbered("LPT")
+}
+
 /// Mengubah nama di arsip jadi path relatif yang pasti berada di dalam folder tujuan.
 fn safe_path(name: &str) -> Result<PathBuf, ConvertError> {
     let bad = || {
@@ -96,8 +116,7 @@ fn safe_path(name: &str) -> Result<PathBuf, ConvertError> {
         match part {
             "" | "." => {}
             ".." => return Err(bad()),
-            // Di Windows, "a:b" menulis ke alternate data stream.
-            part if cfg!(windows) && part.contains(':') => return Err(bad()),
+            part if cfg!(windows) && windows_would_change(part) => return Err(bad()),
             part => path.push(part),
         }
     }
@@ -591,5 +610,18 @@ mod tests {
         let error = copy_limited(&mut io::repeat(0), &mut written, &mut 1_000_000).unwrap_err();
         assert_eq!(error.code, ErrorCode::LimitExceeded);
         assert!(written.len() <= 1_000_000);
+    }
+}
+
+#[cfg(test)]
+mod windows_name_tests {
+    #[test]
+    fn device_and_rewritten_names_are_caught() {
+        for bad in ["NUL", "con.txt", "Com1.log", "a:b", "akhir.", "akhir "] {
+            assert!(super::windows_would_change(bad), "{bad}");
+        }
+        for fine in ["konsol.txt", "com10", "nulis.md", ".env", "foto (1).jpg"] {
+            assert!(!super::windows_would_change(fine), "{fine}");
+        }
     }
 }

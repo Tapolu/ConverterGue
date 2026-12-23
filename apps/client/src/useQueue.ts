@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Preset, Snapshot } from "./bindings";
+import type { ConvertError, ErrorCode, Preset, Snapshot } from "./bindings";
 import { type AppInfo, errorMessage, getAppInfo, getPresets, getSnapshot, onDragging, onSnapshot } from "./ipc";
+
+const errorOf = (e: unknown) => ({
+  message: errorMessage(e),
+  code: typeof e === "object" && e !== null && "code" in e ? (e as ConvertError).code : undefined,
+});
 
 /** Objek pekerjaan yang isinya sama dipakai lagi, supaya barisnya tidak digambar ulang. */
 function keepUnchanged(now: Snapshot | undefined, next: Snapshot): Snapshot {
@@ -18,7 +23,7 @@ export function useQueue() {
   const [presets, setPresets] = useState<Preset[]>([]);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [dragging, setDragging] = useState(false);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<{ message: string; code?: ErrorCode | undefined }>();
 
   /** Membaca ulang pengaturan dan preset. */
   const reload = useCallback(async () => {
@@ -29,7 +34,7 @@ export function useQueue() {
 
   useEffect(() => {
     let live = true;
-    const fail = (e: unknown) => live && setError(errorMessage(e));
+    const fail = (e: unknown) => live && setError(errorOf(e));
     const apply = (next: Snapshot) =>
       live && setSnapshot((now) => (now && now.revision > next.revision ? now : keepUnchanged(now, next)));
 
@@ -47,7 +52,7 @@ export function useQueue() {
   /** Menjalankan aksi dan menampilkan error-nya kalau gagal. */
   const run = useCallback((action: Promise<unknown>) => {
     setError(undefined);
-    action.catch((e: unknown) => setError(errorMessage(e)));
+    action.catch((e: unknown) => setError(errorOf(e)));
   }, []);
 
   return { info, presets, snapshot, dragging, error, run, reload };

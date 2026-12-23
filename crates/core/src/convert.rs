@@ -6,6 +6,7 @@ use std::{
 };
 
 use serde::Serialize;
+use tempfile::NamedTempFile;
 
 use crate::{
     CancelToken, ConvertError, Engine, ErrorCode, Format, MediaEngine, Operation, Options, archive,
@@ -373,9 +374,15 @@ impl Slot<'_> {
         cancel.check()?;
         let mut staged = Some(staged);
         let output = self.commit(|path| match staged.take() {
-            Some(file) => file.persist_noclobber(path).map(|_| ()).map_err(|e| {
-                staged = Some(e.file);
-                e.error
+            Some(file) => file.persist_noclobber(path).map(|_| ()).or_else(|refused| {
+                if refused.error.kind() == std::io::ErrorKind::AlreadyExists {
+                    staged = Some(refused.file);
+                    return Err(refused.error);
+                }
+                replace_claimed(refused.file, path).map_err(|(file, error)| {
+                    staged = Some(file);
+                    error
+                })
             }),
             None => Err(std::io::Error::other("file sementara hilang")),
         })?;
@@ -397,6 +404,21 @@ impl Slot<'_> {
     }
 }
 
+/// exFAT dan sebagian drive jaringan tidak bisa rename tanpa menimpa. Di sana namanya dipesan
+/// dulu dengan file kosong baru, lalu file kosong milik sendiri itu yang diganti dengan hasil.
+fn replace_claimed(
+    staged: NamedTempFile,
+    path: &Path,
+) -> Result<(), (NamedTempFile, std::io::Error)> {
+    if let Err(e) = File::create_new(path) {
+        return Err((staged, e));
+    }
+    staged.persist(path).map(|_| ()).map_err(|e| {
+        let _ = std::fs::remove_file(path);
+        (e.file, e.error)
+    })
+}
+
 fn stem(input: &Path, format: Format) -> Result<String, ConvertError> {
     input
         .file_name()
@@ -407,4 +429,28 @@ fn stem(input: &Path, format: Format) -> Result<String, ConvertError> {
                 tr!("nama file tidak valid", "invalid file name"),
             )
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_exfat_path_never_replaces_someone_elses_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let staged = || {
+            let mut file = NamedTempFile::new_in(dir.path()).unwrap();
+            file.write_all(b"baru").unwrap();
+            file
+        };
+        let taken = dir.path().join("lama");
+        std::fs::write(&taken, "lama").unwrap();
+        let (_, error) = replace_claimed(staged(), &taken).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&taken).unwrap(), b"lama");
+
+        let free = dir.path().join("kosong");
+        replace_claimed(staged(), &free).unwrap();
+        assert_eq!(std::fs::read(&free).unwrap(), b"baru");
+    }
 }

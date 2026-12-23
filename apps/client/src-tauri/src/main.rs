@@ -26,6 +26,7 @@ struct StorageError(Option<String>);
 #[serde(rename_all = "camelCase")]
 struct AppInfo {
     version: &'static str,
+    platform: &'static str,
     routes: &'static [Route],
     settings: Settings,
     storage_error: Option<String>,
@@ -59,6 +60,7 @@ fn internal(e: impl std::fmt::Display) -> ConvertError {
 fn app_info(store: Storage, error: State<StorageError>) -> Result<AppInfo, ConvertError> {
     Ok(AppInfo {
         version: env!("CARGO_PKG_VERSION"),
+        platform: std::env::consts::OS,
         routes: routes(),
         settings: store.settings()?,
         storage_error: error.0.clone(),
@@ -162,6 +164,13 @@ async fn pick_media(app: AppHandle) -> Result<(), ConvertError> {
         enable_media(&app, &file.into_path().map_err(internal)?)?;
     }
     Ok(())
+}
+
+/// Alamatnya tetap di sini, jadi WebView tidak bisa membuka alamat lain.
+#[tauri::command]
+fn open_ffmpeg_site() -> Result<(), ConvertError> {
+    tauri_plugin_opener::open_url("https://ffmpeg.org/download.html", None::<&str>)
+        .map_err(internal)
 }
 
 #[tauri::command]
@@ -327,6 +336,7 @@ fn main() {
             media_status,
             use_found_media,
             pick_media,
+            open_ffmpeg_site,
             remove_media,
             snapshot,
             pick_files,

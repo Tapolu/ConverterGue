@@ -4,6 +4,7 @@ import type { ConvertError, Format, HistoryItem, Options, Preset, Route, Setting
 
 export interface AppInfo {
   version: string;
+  platform: string;
   routes: Route[];
   settings: Settings;
   storageError: string | null;
@@ -39,6 +40,7 @@ export const revealHistory = (id: number) => invoke<void>("reveal_history", { id
 export const getMediaStatus = () => invoke<MediaStatus>("media_status");
 export const enableFoundMedia = () => invoke<void>("use_found_media");
 export const pickMedia = () => invoke<void>("pick_media");
+export const openFfmpegSite = () => invoke<void>("open_ffmpeg_site");
 export const removeMedia = () => invoke<void>("remove_media");
 
 export const getSnapshot = () => invoke<Snapshot>("snapshot");

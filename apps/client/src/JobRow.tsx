@@ -1,5 +1,6 @@
 import { memo } from "react";
 import type { Format, Job } from "./bindings";
+import { ErrorHelp } from "./ErrorHelp";
 import { formatLabel, targetLabel, useT } from "./i18n";
 import { Icon, KindIcon, kindOf } from "./icons";
 import { formatBytes, isActive } from "./jobs";
@@ -94,7 +95,12 @@ export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, on
             <span className="w-9 text-right text-ink tabular-nums">{job.progress}%</span>
           </>
         )}
-        {job.error && <span className="text-ink">{job.error.message}</span>}
+        {job.error && (
+          <>
+            <span className="text-ink">{job.error.message}</span>
+            <ErrorHelp code={job.error.code} />
+          </>
+        )}
         {done && job.outputBytes !== null && (
           <>
             <span className="min-w-0 truncate">

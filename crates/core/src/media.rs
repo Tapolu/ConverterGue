@@ -50,7 +50,11 @@ impl MediaEngine {
     /// Mencari FFmpeg di lokasi umum tanpa menjalankannya. PATH sengaja tidak dipakai.
     pub fn find() -> Option<PathBuf> {
         let dirs: &[&str] = if cfg!(windows) {
-            &["C:\\ffmpeg\\bin", "C:\\Program Files\\ffmpeg\\bin"]
+            &[
+                "C:\\ffmpeg\\bin",
+                "C:\\Program Files\\ffmpeg\\bin",
+                "C:\\ProgramData\\chocolatey\\bin",
+            ]
         } else {
             &[
                 "/opt/homebrew/bin",
@@ -59,8 +63,14 @@ impl MediaEngine {
                 "/usr/bin",
             ]
         };
+        // winget menaruh program portabel di folder pengguna.
+        let winget = std::env::var_os("LOCALAPPDATA")
+            .filter(|_| cfg!(windows))
+            .map(|d| Path::new(&d).join("Microsoft\\WinGet\\Links"));
         dirs.iter()
-            .map(|d| Path::new(d).join(program("ffmpeg")))
+            .map(PathBuf::from)
+            .chain(winget)
+            .map(|d| d.join(program("ffmpeg")))
             .find(|p| p.is_file() && p.with_file_name(program("ffprobe")).is_file())
     }
 

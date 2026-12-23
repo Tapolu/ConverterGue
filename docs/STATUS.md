@@ -11,8 +11,8 @@ Terakhir diperbarui: 23 Desember 2026, setelah kustomisasi tampilan.
 - `.app` 9,6 MB dan `.dmg` 4,3 MB, bertanda tangan ad-hoc (valid), belum dinotarisasi. Angka lengkap di
   [PERFORMA.md](PERFORMA.md), cara pasang di [INSTALL.md](INSTALL.md).
 - App bertanda tangan (M5): konversi termasuk FFmpeg jalan, dan daftar 10.000 file selesai.
-- Tampilan bisa diatur: 6 template warna solid atau gambar sendiri dengan kepekatan panel. Di app asli, gambar
-  sendiri tampil, lalu ganti template dan hapus gambar jalan. Tombol "Pakai gambar sendiri" (dialog) belum
+- Tampilan bisa diatur: 10 template warna lembut, 4 pola latar, atau gambar sendiri. Ada panduan awal untuk FFmpeg dan
+  penjelasan per kode error. Di app asli, panduan, template, dan pola jalan. Kemungkinan gagal ada di `QC.md`. Tombol "Pakai gambar sendiri" (dialog) belum
   dicoba tangan.
 - Desain UI baru: tata letak, progres, dan hasil diukur lewat skrip di app asli. Tampilannya dilihat di browser
   (terang, gelap, dan jendela terkecil); jendela app asli belum bisa difoto, jadi perlu dilihat owner.

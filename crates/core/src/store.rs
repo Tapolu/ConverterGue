@@ -50,18 +50,44 @@ pub enum Theme {
     Dark,
 }
 
-/// Template warna: latar solid dan aksennya.
+/// Nama yang sudah tidak ada (dari versi lama) tidak boleh ikut mereset pengaturan lain.
+fn known_or_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::de::DeserializeOwned + Default,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value(value).unwrap_or_default())
+}
+
+/// Template warna. Nilai warnanya ada di CSS.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
 pub enum Template {
     #[default]
-    Green,
-    Cobalt,
-    Tomato,
-    Violet,
-    Magenta,
-    Graphite,
+    Sage,
+    Teal,
+    Sky,
+    Periwinkle,
+    Lavender,
+    Orchid,
+    Rose,
+    Coral,
+    Amber,
+    Slate,
+}
+
+/// Pola di latar jendela, kalau tidak memakai gambar.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "lowercase")]
+pub enum Pattern {
+    Plain,
+    #[default]
+    Dots,
+    Grid,
+    Lines,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,7 +98,12 @@ pub struct Settings {
     pub theme: Theme,
     /// Lama riwayat disimpan. 0 berarti riwayat dimatikan.
     pub history_days: u32,
+    #[serde(deserialize_with = "known_or_default")]
     pub template: Template,
+    #[serde(deserialize_with = "known_or_default")]
+    pub pattern: Pattern,
+    /// Panduan awal sudah ditutup.
+    pub onboarded: bool,
     /// Kepekatan panel di atas gambar latar, dalam persen.
     pub panel_opacity: u8,
 }
@@ -84,6 +115,8 @@ impl Default for Settings {
             theme: Theme::default(),
             history_days: 30,
             template: Template::default(),
+            pattern: Pattern::default(),
+            onboarded: false,
             panel_opacity: 90,
         }
     }
@@ -470,5 +503,19 @@ impl Store {
         // Tanpa VACUUM, nama file yang dihapus masih bisa terbaca di file database.
         db.execute_batch("VACUUM")?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod settings_tests {
+    use super::*;
+
+    #[test]
+    fn a_removed_template_keeps_the_other_settings() {
+        let old = r#"{"lang":"en","historyDays":365,"template":"tomato","accent":"blue"}"#;
+        let settings: Settings = serde_json::from_str(old).unwrap();
+        assert_eq!(settings.template, Template::Sage);
+        assert_eq!(settings.history_days, 365);
+        assert!(!settings.onboarded);
     }
 }
