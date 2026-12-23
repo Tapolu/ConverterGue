@@ -1,6 +1,15 @@
 # Status
 
-Terakhir diperbarui: 23 Desember 2026, setelah M6 (draf lokal website, panduan, dan catatan rilis).
+Terakhir diperbarui: 24 Desember 2026, setelah draft release v0.1.0.
+
+## Rilis
+
+- Repo publik: https://github.com/Tapolu/ConverterGue.
+- Draft release `v0.1.0` dibuat dari commit `bfe1e57`: `.dmg`, `.exe`, dan `SHA256SUMS.txt`. Belum dipublikasikan,
+  belum ada tag.
+- Workflow `installer` hijau di macOS dan Windows, termasuk tes (tes audio/video dilewati).
+- `.dmg` dari build itu: utuh, tanda tangan ad-hoc valid, lisensi ikut di dalamnya. Belum dipasang dan dicoba tangan.
+- `.exe` belum pernah dipasang atau dijalankan di Windows.
 
 ## Terverifikasi (macOS 27, Apple M6)
 
@@ -25,13 +34,13 @@ Terakhir diperbarui: 23 Desember 2026, setelah M6 (draf lokal website, panduan, 
 ## Keputusan owner
 
 - Lisensi Apache-2.0.
-- Nama ConverterGue, lokal dulu tanpa push, macOS lalu Windows, CLI-first.
+- Nama ConverterGue, macOS lalu Windows, CLI-first. Repo sudah publik di GitHub.
 - Mulai dari M0-M1, FFmpeg menyusul, config boleh berubah.
 
 ## Belum diputuskan
 
 - Apakah FFmpeg dibundel (butuh build LGPL sendiri dan tinjauan paten codec).
-- Package ID final, cara build Windows.
+- Package ID final.
 
 ## Batas yang diketahui
 
@@ -53,6 +62,6 @@ Terakhir diperbarui: 23 Desember 2026, setelah M6 (draf lokal website, panduan, 
 - Riwayat hanya mencatat pekerjaan dari app, bukan CLI. Bantuan (`--help`) CLI hanya bahasa Indonesia.
 - Gambar animasi hanya diambil satu frame; metadata EXIF selalu dihapus.
 - Di daftar sekitar 10.000 file, UI masih tersendat sampai 2 detik.
-- Installer Windows dan workflow CI belum pernah dijalankan.
+- App Windows belum dicoba tangan, dan konversi audio/video belum dites di Windows.
 - Saat nama hasil bentrok, app memakai nama baru ("foto (1).jpg"), sedangkan CLI gagal kecuali diberi `--rename`.
 - Windows, Linux, dan Intel Mac belum dites.

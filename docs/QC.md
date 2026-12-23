@@ -25,7 +25,7 @@ Intel Mac hanya ditinjau dari kode dan konfigurasi.
 | Intel Mac | `.dmg` yang ada hanya untuk Apple Silicon, jadi **tidak bisa dibuka**. Perlu build `x86_64` atau universal. |
 | Mac lain | App belum dinotarisasi: Gatekeeper memblokir sampai diizinkan di Pengaturan Sistem > Privacy & Security. |
 | macOS di bawah 13.3 | Tidak didukung. |
-| Windows | Belum pernah dibangun. SmartScreen akan memperingatkan. Installer perlu internet kalau WebView2 belum ada. |
+| Windows | Installer dibangun CI tapi belum pernah dicoba. SmartScreen akan memperingatkan. Installer perlu internet kalau WebView2 belum ada. |
 | Windows | Path di atas 260 karakter bisa ditolak FFmpeg. |
 | Windows | Deteksi FFmpeg hanya di lokasi umum (termasuk winget dan Chocolatey); selain itu pilih manual. |
 | Linux | Belum ada konfigurasi installer. |
