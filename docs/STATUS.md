@@ -1,6 +1,6 @@
 # Status
 
-Terakhir diperbarui: 23 Desember 2026, akhir M4.
+Terakhir diperbarui: 23 Desember 2026, setelah desain UI baru.
 
 ## Terverifikasi (macOS 27, Apple M6)
 
@@ -9,6 +9,8 @@ Terakhir diperbarui: 23 Desember 2026, akhir M4.
 - Arsip buatan `zip`, `ditto`, dan `tar` macOS bisa diekstrak; hasil kita bisa dibaca `unzip` dan `tar`.
 - CSV 500.000 baris (22 MB): ke JSON 0,5 detik, ke YAML 2,2 detik, puncak RAM sekitar 1,1 GB.
 - `.app` 9,5 MB, belum ditandatangani.
+- Desain UI baru: tata letak, progres, dan hasil diukur lewat skrip di app asli. Tampilannya dilihat di browser
+  (terang, gelap, dan jendela terkecil); jendela app asli belum bisa difoto, jadi perlu dilihat owner.
 - App asli (M4): mengaktifkan FFmpeg, konversi MOV dan FLAC, progres, dan keluar di tengah konversi tanpa file atau
   proses sisa. Tombol "Pilih file FFmpeg" belum dicoba tangan.
 - App asli (M3): lima jenis file sekaligus, preset, riwayat, ganti bahasa dan tema.

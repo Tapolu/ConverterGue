@@ -1,7 +1,8 @@
 import type { Format, Job } from "./bindings";
 import { formatLabel, targetLabel, useT } from "./i18n";
+import { Icon, KindIcon, kindOf } from "./icons";
 import { formatBytes, isActive } from "./jobs";
-import { button, field, link, muted } from "./ui";
+import { field, iconButton, link } from "./ui";
 
 interface Props {
   job: Job;
@@ -12,82 +13,86 @@ interface Props {
   onReveal: () => void;
 }
 
+/** Satu file dibaca dari kiri ke kanan: nama, format asal, panah, format tujuan. */
 export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: Props) {
   const t = useT();
   const active = isActive(job);
   const bad = job.state === "failed" || job.state === "unsupported";
-  const note = job.routes.find((r) => r.output === target)?.note;
+  const done = job.state === "completed";
+  const shown = target ?? (active ? job.target : null);
+  const note = job.routes.find((r) => r.output === shown)?.note;
+  const input = job.detection?.format;
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-3">
-      <div className="min-w-0">
-        <p className="truncate font-medium" title={job.name}>
-          {job.name}
-        </p>
-        {job.detection && (
-          <p className={muted}>
-            {formatLabel(t, job.detection.format)}
-            {job.detection.format !== "folder" && `, ${formatBytes(job.detection.bytes, t.locale)}`}
-            {!job.detection.extensionMatches && `, ${t.mismatch}`}
-          </p>
-        )}
-      </div>
+    <li className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto_2rem] items-center gap-x-3 py-2.5">
+      <span className="text-soft">
+        <KindIcon kind={input && kindOf(input)} />
+      </span>
+      <p className="truncate font-medium" title={job.name}>
+        {job.name}
+      </p>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5 text-sm">
+        {input && <span className="text-soft">{formatLabel(t, input)}</span>}
         {job.routes.length > 0 && (
-          <select
-            className={field}
-            aria-label={t.targetFor(job.name)}
-            value={target ?? ""}
-            disabled={active}
-            onChange={(e) => onTarget(e.target.value as Format)}
-          >
-            <option value="" disabled>
-              {t.chooseTarget}
-            </option>
-            {job.routes.map((r) => (
-              <option key={r.output} value={r.output}>
-                {targetLabel(t, r.output)}
+          <>
+            <span className={shown ? "text-accent" : "text-soft"}>
+              <Icon name="arrow" />
+            </span>
+            <select
+              className={`${field} w-32 ${shown ? "font-medium" : ""}`}
+              aria-label={t.targetFor(job.name)}
+              value={shown ?? ""}
+              disabled={active}
+              onChange={(e) => onTarget(e.target.value as Format)}
+            >
+              <option value="" disabled>
+                {t.chooseTarget}
               </option>
-            ))}
-          </select>
-        )}
-        {active ? (
-          <button
-            type="button"
-            className={button}
-            aria-label={t.cancelJobLabel(job.name)}
-            disabled={job.state === "cancelling"}
-            onClick={onCancel}
-          >
-            {t.cancelJob}
-          </button>
-        ) : (
-          <button type="button" className={button} aria-label={t.removeLabel(job.name)} onClick={onRemove}>
-            {t.remove}
-          </button>
+              {job.routes.map((r) => (
+                <option key={r.output} value={r.output}>
+                  {targetLabel(t, r.output)}
+                </option>
+              ))}
+            </select>
+          </>
         )}
       </div>
 
-      <div className="col-span-2 flex flex-wrap items-center gap-x-3 text-sm">
+      <button
+        type="button"
+        className={iconButton}
+        aria-label={active ? t.cancelJobLabel(job.name) : t.removeLabel(job.name)}
+        title={active ? t.cancelJob : t.remove}
+        disabled={job.state === "cancelling"}
+        onClick={active ? onCancel : onRemove}
+      >
+        <Icon name="close" />
+      </button>
+
+      <div className="col-span-2 col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft">
         {job.state !== "ready" && (
-          <span className={bad ? "font-medium text-red-700 dark:text-red-400" : "font-medium"}>
+          <span
+            className={`flex items-center gap-1 font-medium ${bad ? "text-danger" : done ? "text-accent" : "text-ink"}`}
+          >
+            {done && <Icon name="check" />}
+            {bad && <Icon name="alert" />}
             {t.state[job.state]}
           </span>
         )}
         {active && job.progress !== null && (
           <>
             <progress
-              className="h-2 w-40 accent-green-700"
+              className="h-1.5 min-w-24 flex-1"
               aria-label={t.progressLabel(job.name)}
               max={100}
               value={job.progress}
             />
-            <span className="tabular-nums">{job.progress}%</span>
+            <span className="w-9 text-right text-ink tabular-nums">{job.progress}%</span>
           </>
         )}
-        {job.error && <span>{job.error.message}</span>}
-        {job.state === "completed" && job.outputBytes !== null && (
+        {job.error && <span className="text-ink">{job.error.message}</span>}
+        {done && job.outputBytes !== null && (
           <>
             <span className="min-w-0 truncate">
               {job.outputName}, {formatBytes(job.outputBytes, t.locale)}
@@ -102,9 +107,13 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
             </button>
           </>
         )}
-        {job.state === "ready" && note && <span className={muted}>{note}</span>}
+        {job.state === "ready" && job.detection && input !== "folder" && (
+          <span>{formatBytes(job.detection.bytes, t.locale)}</span>
+        )}
+        {job.detection && !job.detection.extensionMatches && <span>{t.mismatch}</span>}
+        {job.state === "ready" && note && <span>{note}</span>}
         {job.warnings.map((w) => (
-          <span key={w} className={muted}>
+          <span key={w} className="basis-full">
             {t.note} {w}
           </span>
         ))}

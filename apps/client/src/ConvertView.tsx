@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Format, Job, Preset, Route } from "./bindings";
 import { formatLabel, targetLabel, useT } from "./i18n";
+import { type Kind, KindIcon, kindOf } from "./icons";
 import { cancelJobs, packJobs, pickFiles, removeJobs, revealOutput, startJobs } from "./ipc";
 import { JobRow } from "./JobRow";
 import {
@@ -19,6 +20,8 @@ import { OptionsBar } from "./OptionsBar";
 import { OutputFolder } from "./OutputFolder";
 import { button, field, muted, primary } from "./ui";
 import type { Run } from "./useQueue";
+
+const KIND_ORDER: Kind[] = ["image", "video", "audio", "data", "text", "archive"];
 
 interface Props {
   jobs: Job[];
@@ -44,8 +47,9 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
   const targets = commonTargets(jobs);
   const usable = presets.filter((p) => jobs.some((j) => j.routes.some((r) => r.output === p.target)));
   const packable = jobs.filter((j) => !isPackJob(j));
-  const builtIn = routes.filter((r) => r.engine !== "ffmpeg" && r.input !== "folder");
-  const inputs = [...new Set(builtIn.map((r) => r.input))];
+  const kinds = KIND_ORDER.map(
+    (kind) => [kind, [...new Set(routes.map((r) => r.input))].filter((f) => kindOf(f) === kind)] as const,
+  ).filter(([, formats]) => formats.length > 0);
   const archives = routes.filter((r) => r.operation === "pack").map((r) => r.output);
 
   const start = () => {
@@ -62,24 +66,40 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
   return (
     <>
       <main
-        className={`min-h-0 flex-1 overflow-y-auto px-6 py-4 ${dragging ? "bg-green-50 outline-2 -outline-offset-8 outline-dashed outline-green-700 dark:bg-green-950 dark:outline-green-400" : ""}`}
+        className={`min-h-0 flex-1 overflow-y-auto px-6 py-4 ${dragging && jobs.length > 0 ? "bg-wash outline-2 -outline-offset-8 outline-dashed outline-accent" : ""}`}
       >
         {jobs.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <p className="text-lg font-medium">{dragging ? t.dropHere : t.dropHint}</p>
-            <div className="flex items-center gap-3">
-              <button type="button" className={primary} onClick={() => run(pickFiles())}>
-                {t.pickFiles}
-              </button>
-              <button type="button" className={button} onClick={() => run(pickFiles(true))}>
-                {t.pickFolder}
-              </button>
+          <div
+            className={`flex min-h-full flex-col justify-center gap-8 rounded-xl border-2 border-dashed px-8 py-8 ${dragging ? "border-accent bg-wash" : "border-line"}`}
+          >
+            <div>
+              <p className="text-2xl font-semibold tracking-tight text-balance">{dragging ? t.dropHere : t.dropHint}</p>
+              <p className={`mt-1 ${muted}`}>{t.local}</p>
+              <div className="mt-5 flex items-center gap-2">
+                <button type="button" className={primary} onClick={() => run(pickFiles())}>
+                  {t.pickFiles}
+                </button>
+                <button type="button" className={`${button} h-9`} onClick={() => run(pickFiles(true))}>
+                  {t.pickFolder}
+                </button>
+              </div>
             </div>
-            {inputs.length > 0 && (
-              <p className={`max-w-lg ${muted}`}>
-                {inputs.map((f) => formatLabel(t, f)).join(", ")}. {t.mediaHint} {t.local}
-              </p>
-            )}
+            <div>
+              <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                {kinds.map(([kind, formats]) => (
+                  <li key={kind} className="flex gap-3 text-sm">
+                    <span className="text-accent">
+                      <KindIcon kind={kind} />
+                    </span>
+                    <span>
+                      <span className="font-medium">{t.kinds[kind]}</span>
+                      <span className="block text-soft">{formats.map((f) => formatLabel(t, f)).join(", ")}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {routes.length > 0 && <p className={`mt-4 ${muted}`}>{t.mediaHint}</p>}
+            </div>
           </div>
         ) : (
           <>
@@ -133,7 +153,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
                 {t.clearList}
               </button>
             </div>
-            <ul className="mt-2 divide-y divide-neutral-200 dark:divide-neutral-800">
+            <ul className="mt-2 divide-y divide-line">
               {jobs.map((job) => (
                 <JobRow
                   key={job.id}
@@ -147,7 +167,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
               ))}
             </ul>
             {packable.length > 1 && (
-              <div className="flex items-center gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+              <div className="flex items-center gap-2 border-t border-line pt-3">
                 <button
                   type="button"
                   className={button}
@@ -174,7 +194,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
       </main>
 
       {jobs.length > 0 && (
-        <footer className="flex flex-col gap-3 border-t border-neutral-300 px-6 py-3 dark:border-neutral-700">
+        <footer className="flex flex-col gap-3 border-t border-line bg-panel px-6 py-3">
           <OptionsBar jobs={jobs} chosen={chosen} draft={draft} onDraft={setDraft} run={run} reload={reload} />
           <div className="flex flex-wrap items-center gap-3">
             <OutputFolder dir={outputDir} run={run} />

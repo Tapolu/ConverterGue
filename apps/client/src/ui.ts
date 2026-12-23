@@ -1,8 +1,11 @@
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 dark:focus-visible:outline-green-400";
+const control = "h-8 rounded-md text-sm disabled:opacity-50";
 
-export const muted = "text-sm text-neutral-600 dark:text-neutral-400";
-export const field = `rounded-md border border-neutral-400 bg-white px-2 py-1 text-sm disabled:opacity-50 dark:border-neutral-600 dark:bg-neutral-800 ${focus}`;
-export const button = `rounded-md border border-neutral-400 px-3 py-1 text-sm hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-600 dark:hover:bg-neutral-800 ${focus}`;
-export const primary = `rounded-md bg-green-800 px-4 py-2 font-medium text-white hover:bg-green-900 disabled:opacity-50 dark:bg-green-700 dark:hover:bg-green-800 ${focus}`;
-export const link = `underline underline-offset-2 ${focus}`;
-export const navButton = `rounded-md px-3 py-1 text-sm text-neutral-600 hover:bg-neutral-100 aria-[current=page]:bg-neutral-200 aria-[current=page]:font-medium aria-[current=page]:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:aria-[current=page]:bg-neutral-700 dark:aria-[current=page]:text-white ${focus}`;
+export const muted = "text-sm text-soft";
+export const input = `${control} border border-edge bg-canvas px-2.5`;
+export const field = `${input} pr-7`;
+export const button = `${control} border border-edge bg-canvas px-3 whitespace-nowrap enabled:hover:bg-hover`;
+export const primary = "h-9 rounded-md bg-accent px-5 text-sm font-semibold whitespace-nowrap text-on-accent enabled:hover:bg-accent-hover disabled:opacity-50";
+export const iconButton = "grid size-8 place-items-center rounded-md text-soft enabled:hover:bg-hover enabled:hover:text-ink disabled:opacity-50";
+export const link = "font-medium text-accent underline underline-offset-2 hover:text-accent-hover";
+export const navButton = "h-8 rounded-md px-3 text-sm text-soft hover:bg-hover hover:text-ink aria-[current=page]:bg-wash aria-[current=page]:font-semibold aria-[current=page]:text-accent";
+export const heading = "text-sm font-semibold";

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { HistoryItem, JobState } from "./bindings";
 import { useT } from "./i18n";
+import { Icon } from "./icons";
 import { clearHistory, getHistory, revealHistory } from "./ipc";
 import { formatBytes } from "./jobs";
 import { button, field, link, muted } from "./ui";
@@ -67,17 +68,21 @@ export function HistoryView({ enabled, run }: { enabled: boolean; run: Run }) {
         </div>
       </div>
       {shown.length === 0 && <p className={`mt-4 ${muted}`}>{t.history.noMatch}</p>}
-      <ul className="mt-2 divide-y divide-neutral-200 dark:divide-neutral-800">
+      <ul className="mt-2 divide-y divide-line">
         {shown.map((item) => (
-          <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-3">
+          <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 py-2.5">
             <p className="truncate font-medium" title={item.name}>
               {item.name}
             </p>
             <time className={muted} dateTime={new Date(item.finishedAt).toISOString()}>
               {time.format(item.finishedAt)}
             </time>
-            <p className="col-span-2 flex flex-wrap gap-x-3 text-sm">
-              <span className={item.state === "failed" ? "font-medium text-red-700 dark:text-red-400" : "font-medium"}>
+            <p className="col-span-2 flex flex-wrap items-center gap-x-3 text-sm text-soft">
+              <span
+                className={`flex items-center gap-1 font-medium ${item.state === "failed" ? "text-danger" : item.state === "completed" ? "text-accent" : "text-ink"}`}
+              >
+                {item.state === "completed" && <Icon name="check" />}
+                {item.state === "failed" && <Icon name="alert" />}
                 {t.state[item.state]}
               </span>
               {item.error && <span>{t.errors[item.error]}</span>}

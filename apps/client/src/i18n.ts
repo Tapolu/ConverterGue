@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { ErrorCode, Format, JobState, Lang, Theme, VideoQuality } from "./bindings";
+import type { Kind } from "./icons";
 
 const id = {
   locale: "id-ID",
@@ -11,6 +12,7 @@ const id = {
   addFiles: "Tambah file",
   addFolder: "Tambah folder",
   local: "File diproses di komputer ini.",
+  kinds: { image: "Gambar", video: "Video", audio: "Audio", data: "Data", text: "Teks", archive: "Arsip", folder: "Folder" } satisfies Record<Kind, string>,
   setAll: "Ubah semua ke…",
   setAllLabel: "Format tujuan untuk semua file",
   clearList: "Kosongkan daftar",
@@ -128,6 +130,7 @@ const en: Dict = {
   addFiles: "Add files",
   addFolder: "Add folder",
   local: "Files are processed on this computer.",
+  kinds: { image: "Images", video: "Video", audio: "Audio", data: "Data", text: "Text", archive: "Archives", folder: "Folder" },
   setAll: "Change all to…",
   setAllLabel: "Target format for all files",
   clearList: "Clear list",

@@ -2,7 +2,7 @@ import type { Lang, Preset, Settings, Theme } from "./bindings";
 import { targetLabel, useT } from "./i18n";
 import { type AppInfo, deletePreset, saveSettings } from "./ipc";
 import { MediaSettings } from "./MediaSettings";
-import { button, field, muted } from "./ui";
+import { button, field, heading, muted } from "./ui";
 import type { Run } from "./useQueue";
 
 const DAYS = [0, 7, 30, 90, 365];
@@ -20,26 +20,27 @@ export function SettingsView({ info, presets, run, reload }: Props) {
   const { settings } = info;
   const set = (change: Partial<Settings>) => run(saveSettings({ ...settings, ...change }).then(reload));
   const days = DAYS.includes(settings.historyDays) ? DAYS : [...DAYS, settings.historyDays];
-  const row = "flex items-center gap-3";
+  const row = "flex items-center justify-between gap-3 text-sm";
 
   return (
-    <main className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
+    <main className="min-h-0 flex-1 overflow-y-auto">
+      <div className="max-w-2xl divide-y divide-line px-6 *:py-5">
       {info.storageError && (
-        <p role="alert" className="text-red-800 dark:text-red-300">
+        <p role="alert" className="text-sm font-medium text-danger">
           {t.settings.storage} {info.storageError}
         </p>
       )}
       <div className="space-y-3">
         <label className={row}>
-          <span className="w-36">{t.settings.language}</span>
-          <select className={field} value={settings.lang} onChange={(e) => set({ lang: e.target.value as Lang })}>
+          <span>{t.settings.language}</span>
+          <select className={`${field} w-48`} value={settings.lang} onChange={(e) => set({ lang: e.target.value as Lang })}>
             <option value="id">Bahasa Indonesia</option>
             <option value="en">English</option>
           </select>
         </label>
         <label className={row}>
-          <span className="w-36">{t.settings.theme}</span>
-          <select className={field} value={settings.theme} onChange={(e) => set({ theme: e.target.value as Theme })}>
+          <span>{t.settings.theme}</span>
+          <select className={`${field} w-48`} value={settings.theme} onChange={(e) => set({ theme: e.target.value as Theme })}>
             {THEMES.map((theme) => (
               <option key={theme} value={theme}>
                 {t.settings.themes[theme]}
@@ -48,9 +49,9 @@ export function SettingsView({ info, presets, run, reload }: Props) {
           </select>
         </label>
         <label className={row}>
-          <span className="w-36">{t.settings.keep}</span>
+          <span>{t.settings.keep}</span>
           <select
-            className={field}
+            className={`${field} w-48`}
             aria-describedby="keep-help"
             value={settings.historyDays}
             onChange={(e) => set({ historyDays: Number(e.target.value) })}
@@ -70,11 +71,11 @@ export function SettingsView({ info, presets, run, reload }: Props) {
       <MediaSettings run={run} />
 
       <section>
-        <h2 className="font-medium">{t.settings.presets}</h2>
+        <h2 className={heading}>{t.settings.presets}</h2>
         {presets.length === 0 ? (
           <p className={`mt-1 ${muted}`}>{t.settings.noPresets}</p>
         ) : (
-          <ul className="mt-1 max-w-xl divide-y divide-neutral-200 dark:divide-neutral-800">
+          <ul className="mt-1 divide-y divide-line">
             {presets.map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-2">
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
@@ -94,9 +95,10 @@ export function SettingsView({ info, presets, run, reload }: Props) {
       </section>
 
       <section>
-        <h2 className="font-medium">{t.settings.about}</h2>
+        <h2 className={heading}>{t.settings.about}</h2>
         <p className={`mt-1 ${muted}`}>{t.settings.version(info.version)}</p>
       </section>
+      </div>
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "./i18n";
 import { type MediaStatus, enableFoundMedia, getMediaStatus, pickMedia, removeMedia } from "./ipc";
-import { button, muted } from "./ui";
+import { button, heading, muted } from "./ui";
 import type { Run } from "./useQueue";
 
 /** FFmpeg hanya dijalankan setelah pengguna memilihnya di sini. */
@@ -25,7 +25,7 @@ export function MediaSettings({ run }: { run: Run }) {
   if (!status) return null;
   return (
     <section>
-      <h2 className="font-medium">{t.media.title}</h2>
+      <h2 className={heading}>{t.media.title}</h2>
       <p className={`mt-1 max-w-prose ${muted}`}>{t.media.help}</p>
       {status.path && (
         <p className="mt-2 text-sm break-all">
@@ -34,7 +34,7 @@ export function MediaSettings({ run }: { run: Run }) {
         </p>
       )}
       {status.error && (
-        <p role="alert" className="mt-1 text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="mt-1 text-sm text-danger">
           {status.error}
         </p>
       )}

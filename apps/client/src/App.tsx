@@ -13,7 +13,7 @@ type Page = (typeof PAGES)[number];
 function Nav({ page, onPage }: { page: Page; onPage: (page: Page) => void }) {
   const t = useT();
   return (
-    <nav aria-label={t.nav.label} className="flex gap-1 border-b border-neutral-300 px-5 py-2 dark:border-neutral-700">
+    <nav aria-label={t.nav.label} className="flex gap-1 border-b border-line bg-panel px-5 py-2">
       {PAGES.map((p) => (
         <button
           key={p}
@@ -45,11 +45,11 @@ export function App() {
 
   return (
     <LangContext value={lang}>
-      <div className="flex h-screen flex-col bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100">
+      <div className="flex h-screen flex-col bg-canvas text-sm text-ink">
         <h1 className="sr-only">ConverterGue</h1>
         <Nav page={page} onPage={setPage} />
         {error && (
-          <p role="alert" className="bg-red-50 px-6 py-2 text-red-900 dark:bg-red-950 dark:text-red-100">
+          <p role="alert" className="border-b border-line px-6 py-2 text-sm font-medium text-danger">
             {error}
           </p>
         )}

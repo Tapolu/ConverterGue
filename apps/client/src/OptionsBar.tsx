@@ -3,7 +3,7 @@ import type { Job, VideoQuality } from "./bindings";
 import { useT } from "./i18n";
 import { savePreset } from "./ipc";
 import { type Chosen, type Draft, hasBitrate, isImage, isVideo, optionsFor, targetOf } from "./jobs";
-import { button, field } from "./ui";
+import { button, field, input as textField } from "./ui";
 import type { Run } from "./useQueue";
 
 interface Props {
@@ -30,7 +30,7 @@ function Side({ text, value, onChange }: { text: string; value: number | undefin
         min={1}
         step={1}
         placeholder={t.pixels}
-        className={`${field} w-24`}
+        className={`${textField} w-20`}
         value={value ?? ""}
         onChange={(e) => {
           const n = Math.trunc(e.target.valueAsNumber);
@@ -72,7 +72,7 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
             type="range"
             min={1}
             max={100}
-            className="accent-green-700"
+            className="accent-accent"
             value={draft.quality}
             onChange={(e) => set({ quality: e.target.valueAsNumber })}
           />
@@ -114,10 +114,10 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
         </label>
       )}
       {picked.some((p) => isImage(p.target) || isVideo(p.target)) && (
-        <>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
           <Side text={t.maxWidth} value={draft.width} onChange={(width) => set({ width })} />
           <Side text={t.maxHeight} value={draft.height} onChange={(height) => set({ height })} />
-        </>
+        </div>
       )}
       {picked.some((p) => p.target === "csv" || p.input === "csv") && (
         <label className={label}>
@@ -133,7 +133,7 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
         <label className={label}>
           <input
             type="checkbox"
-            className="accent-green-700"
+            className="size-4 accent-accent"
             checked={draft.safeCsv}
             onChange={(e) => set({ safeCsv: e.target.checked })}
           />
@@ -154,7 +154,7 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
             }}
           >
             <input
-              className={`${field} w-40`}
+              className={`${textField} w-40`}
               aria-label={t.presetName}
               placeholder={t.presetName}
               maxLength={60}
