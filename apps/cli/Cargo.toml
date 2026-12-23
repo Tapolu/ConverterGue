@@ -1,0 +1,22 @@
+[package]
+name = "convertergue-cli"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+convertergue-core = { version = "0.1.0", path = "../../crates/core" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[dev-dependencies]
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
+tempfile = "3.27.0"
+
+[[bin]]
+name = "convertergue"
+path = "src/main.rs"
