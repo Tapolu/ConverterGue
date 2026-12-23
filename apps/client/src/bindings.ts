@@ -70,17 +70,15 @@ export type Lang = "id" | "en";
 
 export type Theme = "system" | "light" | "dark";
 
-export type Background = "plain" | "aurora" | "dusk" | "ocean" | "forest" | "blueprint" | "dots" | "image";
-
-export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
+export type Template = "green" | "cobalt" | "tomato" | "violet" | "magenta" | "graphite";
 
 export type Settings = { lang: Lang, theme: Theme, 
 /**
  * Lama riwayat disimpan. 0 berarti riwayat dimatikan.
  */
-historyDays: number, background: Background, accent: Accent, 
+historyDays: number, template: Template, 
 /**
- * Kepekatan panel di atas latar, dalam persen.
+ * Kepekatan panel di atas gambar latar, dalam persen.
  */
 panelOpacity: number, };
 

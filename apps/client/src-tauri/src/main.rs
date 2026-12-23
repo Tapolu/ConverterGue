@@ -7,8 +7,8 @@ use std::{
 };
 
 use convertergue_core::{
-    Background, ConvertError, ErrorCode, Format, HistoryItem, Lang, MediaEngine, Options, Preset,
-    Queue, Route, Settings, Snapshot, Store, lang, routes, set_lang,
+    ConvertError, ErrorCode, Format, HistoryItem, Lang, MediaEngine, Options, Preset, Queue, Route,
+    Settings, Snapshot, Store, lang, routes, set_lang,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, DragDropEvent, Emitter, Manager, RunEvent, State, WindowEvent};
@@ -85,26 +85,13 @@ async fn pick_background(app: AppHandle) -> Result<(), ConvertError> {
     let Some(file) = app.dialog().file().blocking_pick_file() else {
         return Ok(());
     };
-    let store = app.state::<Arc<Store>>();
-    store.set_background_image(Some(&file.into_path().map_err(internal)?))?;
-    let settings = Settings {
-        background: Background::Image,
-        ..store.settings()?
-    };
-    store.set_settings(&settings)
+    let file = file.into_path().map_err(internal)?;
+    app.state::<Arc<Store>>().set_background_image(Some(&file))
 }
 
 #[tauri::command]
 fn remove_background(store: Storage) -> Result<(), ConvertError> {
-    store.set_background_image(None)?;
-    let settings = store.settings()?;
-    if settings.background != Background::Image {
-        return Ok(());
-    }
-    store.set_settings(&Settings {
-        background: Background::default(),
-        ..settings
-    })
+    store.set_background_image(None)
 }
 
 #[tauri::command]

@@ -24,7 +24,7 @@ window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEvent
 function setup(initial: Snapshot, presets: Preset[] = [], history: HistoryItem[] = []) {
   const calls = vi.fn();
   let media = { path: null as string | null, version: null as string | null, license: "GPL", found: "/opt/ffmpeg", error: null };
-  let settings: Settings = { lang: "id", theme: "system", historyDays: 30, background: "aurora", accent: "green", panelOpacity: 80 };
+  let settings: Settings = { lang: "id", theme: "system", historyDays: 30, template: "green", panelOpacity: 90 };
   mockIPC(
     (cmd, args) => {
       if (cmd === "snapshot") return initial;

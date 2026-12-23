@@ -24,7 +24,7 @@ export function SettingsView({ info, presets, run, reload }: Props) {
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3 *:card *:glass *:rounded-2xl *:p-5">
+      <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3 *:card *:rounded-lg *:p-5">
       {info.storageError && (
         <p role="alert" className="text-sm font-medium text-danger">
           {t.settings.storage} {info.storageError}

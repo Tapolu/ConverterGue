@@ -79,7 +79,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
             className={`${panel} flex min-h-full flex-col justify-center gap-8 border-2! border-dashed! px-8 py-8 ${dragging ? "border-accent!" : "border-edge/50!"}`}
           >
             <div>
-              <span className="mb-4 grid size-14 place-items-center rounded-2xl bg-linear-to-br from-accent to-accent-hover text-on-accent shadow-lg *:scale-150">
+              <span className="mb-4 grid size-14 place-items-center rounded-lg bg-accent text-on-accent *:scale-150">
                 <KindIcon kind="folder" />
               </span>
               <p className="text-2xl font-semibold tracking-tight text-balance">{dragging ? t.dropHere : t.dropHint}</p>
@@ -96,7 +96,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
             <div>
               <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
                 {kinds.map(([kind, formats]) => (
-                  <li key={kind} className="card flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm">
+                  <li key={kind} className="card flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm">
                     <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-wash text-accent">
                       <KindIcon kind={kind} />
                     </span>

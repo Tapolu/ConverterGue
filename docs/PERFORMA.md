@@ -32,7 +32,7 @@ waktu uji. Sebabnya seluruh daftar disalin, dikirim, dan digambar ulang untuk se
 pengiriman paling sering tiap 100 ms, baris yang tidak berubah tidak digambar ulang, dan baris di luar layar
 tidak dihitung tata letaknya.
 
-Setelah tampilan berlapis ditambahkan, 1.000 file tetap sama (4,0 dtk, macet 15 ms) dan 3.000 file
+Setelah tampilan diubah (diukur pada versi dengan panel tembus pandang), 1.000 file tetap sama (4,0 dtk, macet 15 ms) dan 3.000 file
 11,8 dtk (97 ms). Di 10.000 file jadi lebih berat: konversi 47 dtk dengan macet terlama 2,1 dtk (satu kali ukur).
 Jendela harus kelihatan saat mengukur; kalau tertutup, macOS memperlambat timer dan angkanya menyesatkan.
 

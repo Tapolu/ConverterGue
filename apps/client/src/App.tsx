@@ -14,14 +14,14 @@ type Page = (typeof PAGES)[number];
 function Nav({ page, onPage }: { page: Page; onPage: (page: Page) => void }) {
   const t = useT();
   return (
-    <header className={`${panel} mx-3 mt-3 flex items-center gap-3 px-3 py-2`}>
-      <span className="grid size-8 place-items-center rounded-lg bg-linear-to-br from-accent to-accent-hover text-on-accent shadow-md">
+    <header className="flex items-center gap-3 bg-brand px-4 py-2.5 text-white">
+      <span className="grid size-8 place-items-center rounded-md bg-white text-brand">
         <KindIcon kind="data" />
       </span>
       <span aria-hidden="true" className="font-semibold tracking-tight">
         ConverterGue
       </span>
-      <nav aria-label={t.nav.label} className="ml-auto flex gap-1 rounded-xl bg-hover/70 p-1">
+      <nav aria-label={t.nav.label} className="ml-auto flex gap-1">
       {PAGES.map((p) => (
         <button
           key={p}
@@ -55,7 +55,7 @@ export function App() {
 
   return (
     <LangContext value={lang}>
-      <div className={`bg bg-${info?.settings.background ?? "plain"} flex h-screen flex-col text-sm text-ink`}>
+      <div className="backdrop flex h-screen flex-col text-sm text-ink">
         <h1 className="sr-only">ConverterGue</h1>
         <Nav page={page} onPage={setPage} />
         {error && (

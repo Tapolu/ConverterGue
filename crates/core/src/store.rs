@@ -50,32 +50,18 @@ pub enum Theme {
     Dark,
 }
 
-/// Latar jendela. `Image` memakai gambar pilihan pengguna.
+/// Template warna: latar solid dan aksennya.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
-pub enum Background {
-    Plain,
-    #[default]
-    Aurora,
-    Dusk,
-    Ocean,
-    Forest,
-    Blueprint,
-    Dots,
-    Image,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[serde(rename_all = "lowercase")]
-pub enum Accent {
+pub enum Template {
     #[default]
     Green,
-    Blue,
+    Cobalt,
+    Tomato,
     Violet,
-    Orange,
-    Rose,
+    Magenta,
+    Graphite,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,9 +72,8 @@ pub struct Settings {
     pub theme: Theme,
     /// Lama riwayat disimpan. 0 berarti riwayat dimatikan.
     pub history_days: u32,
-    pub background: Background,
-    pub accent: Accent,
-    /// Kepekatan panel di atas latar, dalam persen.
+    pub template: Template,
+    /// Kepekatan panel di atas gambar latar, dalam persen.
     pub panel_opacity: u8,
 }
 
@@ -98,9 +83,8 @@ impl Default for Settings {
             lang: Lang::default(),
             theme: Theme::default(),
             history_days: 30,
-            background: Background::default(),
-            accent: Accent::default(),
-            panel_opacity: 80,
+            template: Template::default(),
+            panel_opacity: 90,
         }
     }
 }

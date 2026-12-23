@@ -17,18 +17,19 @@ export function useTheme(theme: Theme) {
   useEffect(() => applyTheme(theme), [theme]);
 }
 
-/** Warna aksen, kepekatan panel, dan gambar latar. CSP melarang atribut style, jadi lewat CSSOM. */
+/** Template warna dan gambar latar. CSP melarang atribut style, jadi lewat CSSOM. */
 export function useAppearance(settings: Settings | undefined, image: string | null | undefined) {
-  const accent = settings?.accent;
+  const template = settings?.template;
   const opacity = settings?.panelOpacity;
   useEffect(() => {
-    const root = document.documentElement;
-    if (accent) root.dataset.accent = accent;
-    if (opacity !== undefined) root.style.setProperty("--solid", `${clampOpacity(opacity)}%`);
-  }, [accent, opacity]);
+    if (template) document.documentElement.dataset.template = template;
+  }, [template]);
   useEffect(() => {
-    document.documentElement.style.setProperty("--wallpaper", image ? `url("${image}")` : "none");
-  }, [image]);
+    const { style } = document.documentElement;
+    style.setProperty("--wallpaper", image ? `url("${image}")` : "none");
+    // Tanpa gambar tidak ada yang perlu ditembus, jadi panel solid.
+    style.setProperty("--solid", image && opacity !== undefined ? `${clampOpacity(opacity)}%` : "100%");
+  }, [image, opacity]);
 }
 
 export const MIN_OPACITY = 60;

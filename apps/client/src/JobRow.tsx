@@ -27,7 +27,7 @@ export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, on
   return (
     // Baris di luar layar tidak dihitung tata letaknya. -mx-1 px-1 memberi ruang untuk garis fokus.
     <li className="-mx-3 px-3 py-1 [contain-intrinsic-size:auto_5.25rem] [content-visibility:auto]">
-      <div className="card grid grid-cols-[2.25rem_minmax(0,1fr)_auto_2rem] items-center gap-x-3 rounded-xl px-3 py-2.5">
+      <div className="card grid grid-cols-[2.25rem_minmax(0,1fr)_auto_2rem] items-center gap-x-3 rounded-lg px-3 py-2.5">
       <span className="grid size-9 place-items-center rounded-lg bg-wash text-accent">
         <KindIcon kind={input && kindOf(input)} />
       </span>

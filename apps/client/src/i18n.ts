@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Accent, Background, ErrorCode, Format, JobState, Lang, Theme, VideoQuality } from "./bindings";
+import type { ErrorCode, Format, JobState, Lang, Template, Theme, VideoQuality } from "./bindings";
 import type { Kind } from "./icons";
 
 const id = {
@@ -104,12 +104,11 @@ const id = {
   },
   appearance: {
     title: "Tampilan",
-    background: "Latar belakang",
-    backgrounds: { plain: "Polos", aurora: "Aurora", dusk: "Senja", ocean: "Laut", forest: "Hutan", blueprint: "Cetak biru", dots: "Titik", image: "Gambarku" } satisfies Record<Background, string>,
+    template: "Template warna",
+    templates: { green: "Hijau", cobalt: "Kobalt", tomato: "Tomat", violet: "Ungu", magenta: "Magenta", graphite: "Grafit" } satisfies Record<Template, string>,
+    image: "Gambar latar",
     pick: "Pakai gambar sendiri",
     removeImage: "Hapus gambar",
-    accent: "Warna aksen",
-    accents: { green: "Hijau", blue: "Biru", violet: "Ungu", orange: "Oranye", rose: "Merah muda" } satisfies Record<Accent, string>,
     opacity: "Kepekatan panel",
   },
   settings: {
@@ -232,12 +231,11 @@ const en: Dict = {
   },
   appearance: {
     title: "Appearance",
-    background: "Background",
-    backgrounds: { plain: "Plain", aurora: "Aurora", dusk: "Dusk", ocean: "Ocean", forest: "Forest", blueprint: "Blueprint", dots: "Dots", image: "My image" },
+    template: "Color template",
+    templates: { green: "Green", cobalt: "Cobalt", tomato: "Tomato", violet: "Violet", magenta: "Magenta", graphite: "Graphite" },
+    image: "Background image",
     pick: "Use my own image",
     removeImage: "Remove image",
-    accent: "Accent color",
-    accents: { green: "Green", blue: "Blue", violet: "Violet", orange: "Orange", rose: "Pink" },
     opacity: "Panel opacity",
   },
   settings: {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Accent, Background, Settings, Theme } from "./bindings";
+import type { Settings, Template, Theme } from "./bindings";
 import { useT } from "./i18n";
 import { Icon } from "./icons";
 import { type AppInfo, pickBackground, removeBackground } from "./ipc";
@@ -8,14 +8,7 @@ import { button, field, heading } from "./ui";
 import type { Run } from "./useQueue";
 
 const THEMES: Theme[] = ["system", "light", "dark"];
-const BACKGROUNDS: Background[] = ["aurora", "dusk", "ocean", "forest", "blueprint", "dots", "plain"];
-const ACCENTS: Record<Accent, string> = {
-  green: "bg-green-700",
-  blue: "bg-blue-700",
-  violet: "bg-violet-700",
-  orange: "bg-orange-700",
-  rose: "bg-rose-700",
-};
+const TEMPLATES: Template[] = ["green", "cobalt", "tomato", "violet", "magenta", "graphite"];
 
 interface Props {
   info: AppInfo;
@@ -35,7 +28,6 @@ export function AppearanceSettings({ info, set, run, reload }: Props) {
     setDragged(undefined);
   };
   const row = "flex items-center justify-between gap-3 text-sm";
-  const tiles = backgroundImage ? [...BACKGROUNDS, "image" as const] : BACKGROUNDS;
 
   return (
     <section className="space-y-4">
@@ -52,25 +44,38 @@ export function AppearanceSettings({ info, set, run, reload }: Props) {
       </label>
 
       <fieldset>
-        <legend className="text-sm">{t.appearance.background}</legend>
-        <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-3">
-          {tiles.map((bg) => (
-            <label key={bg} className="group cursor-pointer text-center text-sm">
+        <legend className="text-sm">{t.appearance.template}</legend>
+        <div className="mt-2 grid grid-cols-3 gap-3">
+          {TEMPLATES.map((template) => (
+            <label key={template} className="cursor-pointer text-sm">
               <input
                 type="radio"
-                name="background"
+                name="template"
                 className="peer sr-only"
-                checked={settings.background === bg}
-                onChange={() => set({ background: bg })}
+                checked={settings.template === template}
+                onChange={() => set({ template })}
               />
               <span
-                className={`bg bg-${bg} block h-16 rounded-xl border border-line shadow-sm transition-transform group-hover:-translate-y-0.5 peer-checked:ring-2 peer-checked:ring-accent peer-checked:ring-offset-2 peer-checked:ring-offset-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-accent`}
-              />
-              <span className="mt-1.5 block peer-checked:font-semibold">{t.appearance.backgrounds[bg]}</span>
+                data-template={template}
+                className="block overflow-hidden rounded-md border border-edge bg-bg peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-offset-2 peer-checked:ring-offset-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-accent"
+              >
+                <span className="flex h-5 items-center justify-end bg-brand px-1.5 text-white">
+                  {settings.template === template && <Icon name="check" />}
+                </span>
+                <span className="block space-y-1 p-2">
+                  <span className="block h-3 rounded-sm bg-canvas" />
+                  <span className="ml-auto block h-3 w-1/3 rounded-sm bg-accent" />
+                </span>
+              </span>
+              <span className="mt-1.5 block text-center peer-checked:font-semibold">{t.appearance.templates[template]}</span>
             </label>
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+      </fieldset>
+
+      <div className={row}>
+        <span>{t.appearance.image}</span>
+        <span className="flex gap-2">
           <button type="button" className={button} onClick={() => run(pickBackground().then(reload))}>
             {t.appearance.pick}
           </button>
@@ -79,50 +84,29 @@ export function AppearanceSettings({ info, set, run, reload }: Props) {
               {t.appearance.removeImage}
             </button>
           )}
-        </div>
-      </fieldset>
-
-      <fieldset className={row}>
-        <legend className="float-left">{t.appearance.accent}</legend>
-        <div className="flex gap-3">
-          {(Object.keys(ACCENTS) as Accent[]).map((accent) => (
-            <label key={accent} className="cursor-pointer" title={t.appearance.accents[accent]}>
-              <input
-                type="radio"
-                name="accent"
-                className="peer sr-only"
-                aria-label={t.appearance.accents[accent]}
-                checked={settings.accent === accent}
-                onChange={() => set({ accent })}
-              />
-              <span
-                className={`grid size-7 place-items-center rounded-full text-white shadow-sm ${ACCENTS[accent]} peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-offset-2 peer-checked:ring-offset-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-accent`}
-              >
-                {settings.accent === accent && <Icon name="check" />}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <label className={row}>
-        <span>{t.appearance.opacity}</span>
-        <span className="flex w-48 items-center gap-2">
-          <input
-            type="range"
-            min={MIN_OPACITY}
-            max={100}
-            step={5}
-            className="min-w-0 flex-1 accent-accent"
-            value={opacity}
-            onChange={(e) => setDragged(e.target.valueAsNumber)}
-            onPointerUp={commit}
-            onKeyUp={commit}
-            onBlur={commit}
-          />
-          <output className="w-10 text-right tabular-nums">{opacity}%</output>
         </span>
-      </label>
+      </div>
+
+      {backgroundImage && (
+        <label className={row}>
+          <span>{t.appearance.opacity}</span>
+          <span className="flex w-48 items-center gap-2">
+            <input
+              type="range"
+              min={MIN_OPACITY}
+              max={100}
+              step={5}
+              className="min-w-0 flex-1 accent-accent"
+              value={opacity}
+              onChange={(e) => setDragged(e.target.valueAsNumber)}
+              onPointerUp={commit}
+              onKeyUp={commit}
+              onBlur={commit}
+            />
+            <output className="w-10 text-right tabular-nums">{opacity}%</output>
+          </span>
+        </label>
+      )}
     </section>
   );
 }
