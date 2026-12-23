@@ -21,7 +21,9 @@ fn image(dir: &TempDir, name: &str, side: u32) -> PathBuf {
 }
 
 fn new_queue(notify: impl Fn(Snapshot) + Send + Sync + 'static) -> Queue {
-    Queue::new(Arc::new(Store::in_memory().unwrap()), notify)
+    Queue::new(Arc::new(Store::in_memory().unwrap()), move |q| {
+        notify(q.snapshot())
+    })
 }
 
 fn states(s: &Snapshot) -> Vec<JobState> {
@@ -165,4 +167,14 @@ fn packing_the_list_and_history() {
     queue.start([(1, Format::Bmp, Options::default())]).unwrap();
     assert!(queue.wait(LONG));
     assert!(store.history().unwrap().is_empty());
+}
+
+#[test]
+fn the_same_path_is_listed_once_even_within_one_drop() {
+    let dir = TempDir::new().unwrap();
+    let queue = new_queue(|_| {});
+    let path = image(&dir, "a.png", 8);
+    queue.add([path.clone(), path.clone()]);
+    queue.add([path]);
+    assert_eq!(queue.snapshot().jobs.len(), 1);
 }

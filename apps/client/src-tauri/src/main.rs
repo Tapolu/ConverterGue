@@ -2,7 +2,7 @@
 
 use std::{
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, mpsc::sync_channel},
     time::Duration,
 };
 
@@ -13,6 +13,9 @@ use convertergue_core::{
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, DragDropEvent, Emitter, Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
+
+/// Jeda minimum antar pengiriman daftar ke UI.
+const SNAPSHOT_INTERVAL: Duration = Duration::from_millis(100);
 
 type Storage<'a> = State<'a, Arc<Store>>;
 
@@ -246,12 +249,22 @@ fn main() {
             set_lang(store.settings()?.lang);
             app.manage(StorageError(error));
             app.manage(store.clone());
-            let handle = app.handle().clone();
-            let queue = Queue::new(store.clone(), move |snapshot| {
-                // Gagal hanya kalau jendela sudah ditutup; tidak ada yang perlu diberi tahu.
-                let _ = handle.emit("snapshot", snapshot);
+            // Mengirim seluruh daftar untuk setiap perubahan membuat UI macet di daftar panjang.
+            // Perubahan yang datang berdekatan digabung; yang terakhir selalu terkirim.
+            let (changed, changes) = sync_channel(1);
+            let queue = Queue::new(store.clone(), move |_| {
+                // Penuh berarti pengiriman sudah dijadwalkan.
+                let _ = changed.try_send(());
             });
             app.manage(queue.clone());
+            let (handle, source) = (app.handle().clone(), queue.clone());
+            std::thread::spawn(move || {
+                for () in changes {
+                    // Gagal hanya kalau jendela sudah ditutup; tidak ada yang perlu diberi tahu.
+                    let _ = handle.emit("snapshot", source.snapshot());
+                    std::thread::sleep(SNAPSHOT_INTERVAL);
+                }
+            });
             // Memeriksa FFmpeg butuh menjalankannya, jangan memperlambat jendela terbuka.
             // Kalau gagal, alasannya ditampilkan di Pengaturan.
             std::thread::spawn(move || {

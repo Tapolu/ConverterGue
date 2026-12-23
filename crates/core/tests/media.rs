@@ -332,6 +332,10 @@ fn heic_is_not_video_and_wrong_programs_are_refused() {
         ErrorCode::UnsupportedFormat
     );
 
+    // Program pengganti di bawah hanya ada di Unix.
+    if cfg!(windows) {
+        return;
+    }
     let fake = dir.path().join("ffmpeg");
     fs::copy("/bin/echo", &fake).unwrap();
     let refused = |p: &Path| MediaEngine::open(p).unwrap_err().code == ErrorCode::EngineMissing;
@@ -354,10 +358,10 @@ fn queue_follows_the_engine_reports_progress_and_cancels() {
 
     let seen = Arc::new(Mutex::new(Vec::new()));
     let log = seen.clone();
-    let queue = Queue::new(Arc::new(Store::in_memory().unwrap()), move |s| {
+    let queue = Queue::new(Arc::new(Store::in_memory().unwrap()), move |q| {
         log.lock()
             .unwrap()
-            .extend(s.jobs.first().and_then(|j| j.progress));
+            .extend(q.snapshot().jobs.first().and_then(|j| j.progress));
     });
     queue.add([long]);
     let job = || queue.snapshot().jobs[0].clone();

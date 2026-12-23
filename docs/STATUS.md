@@ -1,6 +1,6 @@
 # Status
 
-Terakhir diperbarui: 23 Desember 2026, setelah desain UI baru.
+Terakhir diperbarui: 23 Desember 2026, setelah M5.
 
 ## Terverifikasi (macOS 27, Apple M6)
 
@@ -8,7 +8,9 @@ Terakhir diperbarui: 23 Desember 2026, setelah desain UI baru.
 - FFmpeg yang diuji hanya Homebrew 9.1.
 - Arsip buatan `zip`, `ditto`, dan `tar` macOS bisa diekstrak; hasil kita bisa dibaca `unzip` dan `tar`.
 - CSV 500.000 baris (22 MB): ke JSON 0,5 detik, ke YAML 2,2 detik, puncak RAM sekitar 1,1 GB.
-- `.app` 9,5 MB, belum ditandatangani.
+- `.app` 9,6 MB dan `.dmg` 4,3 MB, bertanda tangan ad-hoc (valid), belum dinotarisasi. Angka lengkap di
+  [PERFORMA.md](PERFORMA.md), cara pasang di [INSTALL.md](INSTALL.md).
+- App bertanda tangan (M5): konversi termasuk FFmpeg jalan, dan daftar 10.000 file selesai.
 - Desain UI baru: tata letak, progres, dan hasil diukur lewat skrip di app asli. Tampilannya dilihat di browser
   (terang, gelap, dan jendela terkecil); jendela app asli belum bisa difoto, jadi perlu dilihat owner.
 - App asli (M4): mengaktifkan FFmpeg, konversi MOV dan FLAC, progres, dan keluar di tengah konversi tanpa file atau
@@ -46,6 +48,7 @@ Terakhir diperbarui: 23 Desember 2026, setelah desain UI baru.
 - H.264 lewat VideoToolbox (dipakai kalau FFmpeg tidak punya x264) sudah dicoba tangan, tapi belum ada tes otomatisnya.
 - Riwayat hanya mencatat pekerjaan dari app, bukan CLI. Bantuan (`--help`) CLI hanya bahasa Indonesia.
 - Gambar animasi hanya diambil satu frame; metadata EXIF selalu dihapus.
-- Setiap perubahan mengirim seluruh daftar ke UI. Belum diukur untuk daftar ribuan file.
+- Di daftar sekitar 10.000 file, UI masih tersendat sampai 1 detik.
+- Installer Windows dan workflow CI belum pernah dijalankan.
 - Saat nama hasil bentrok, app memakai nama baru ("foto (1).jpg"), sedangkan CLI gagal kecuali diberi `--rename`.
-- Startup dan pemakaian RAM belum diukur. Windows, Linux, dan Intel Mac belum dites.
+- Windows, Linux, dan Intel Mac belum dites.

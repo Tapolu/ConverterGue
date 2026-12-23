@@ -1,0 +1,2 @@
+# Akhir baris LF juga di Windows, supaya rustfmt dan tes bindings tidak gagal.
+* text=auto eol=lf

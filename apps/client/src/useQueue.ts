@@ -2,6 +2,16 @@ import { useCallback, useEffect, useState } from "react";
 import type { Preset, Snapshot } from "./bindings";
 import { type AppInfo, errorMessage, getAppInfo, getPresets, getSnapshot, onDragging, onSnapshot } from "./ipc";
 
+/** Objek pekerjaan yang isinya sama dipakai lagi, supaya barisnya tidak digambar ulang. */
+function keepUnchanged(now: Snapshot | undefined, next: Snapshot): Snapshot {
+  const old = new Map(now?.jobs.map((job) => [job.id, job]));
+  const jobs = next.jobs.map((job) => {
+    const before = old.get(job.id);
+    return before && JSON.stringify(before) === JSON.stringify(job) ? before : job;
+  });
+  return { ...next, jobs };
+}
+
 /** Data dari Rust. UI tidak menyimpan salinan status sendiri. */
 export function useQueue() {
   const [info, setInfo] = useState<AppInfo>();
@@ -21,7 +31,7 @@ export function useQueue() {
     let live = true;
     const fail = (e: unknown) => live && setError(errorMessage(e));
     const apply = (next: Snapshot) =>
-      live && setSnapshot((now) => (now && now.revision > next.revision ? now : next));
+      live && setSnapshot((now) => (now && now.revision > next.revision ? now : keepUnchanged(now, next)));
 
     const listeners = [onSnapshot(apply), onDragging((d) => live && setDragging(d))];
     // Ambil keadaan awal setelah listener siap, supaya tidak ada perubahan yang terlewat.

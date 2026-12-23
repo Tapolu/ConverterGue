@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { Format, Job, Preset, Route } from "./bindings";
 import { formatLabel, targetLabel, useT } from "./i18n";
 import { type Kind, KindIcon, kindOf } from "./icons";
@@ -51,6 +51,12 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
     (kind) => [kind, [...new Set(routes.map((r) => r.input))].filter((f) => kindOf(f) === kind)] as const,
   ).filter(([, formats]) => formats.length > 0);
   const archives = routes.filter((r) => r.operation === "pack").map((r) => r.output);
+
+  // Identitasnya harus tetap, supaya JobRow yang tidak berubah dilewati.
+  const setTarget = useCallback((id: number, target: Format) => setChosen((now) => ({ ...now, [id]: target })), []);
+  const cancel = useCallback((id: number) => run(cancelJobs([id])), [run]);
+  const remove = useCallback((id: number) => run(removeJobs([id])), [run]);
+  const reveal = useCallback((id: number) => run(revealOutput(id)), [run]);
 
   const start = () => {
     setSent((now) => ({ ...now, ...Object.fromEntries(requests.map((r) => [r.id, requestKey(r, outputDir)])) }));
@@ -159,10 +165,10 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
                   key={job.id}
                   job={job}
                   target={targetOf(job, chosen)}
-                  onTarget={(target) => setChosen((now) => ({ ...now, [job.id]: target }))}
-                  onCancel={() => run(cancelJobs([job.id]))}
-                  onRemove={() => run(removeJobs([job.id]))}
-                  onReveal={() => run(revealOutput(job.id))}
+                  onTarget={setTarget}
+                  onCancel={cancel}
+                  onRemove={remove}
+                  onReveal={reveal}
                 />
               ))}
             </ul>

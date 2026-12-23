@@ -1,4 +1,5 @@
 use std::{
+    collections::HashSet,
     panic::{AssertUnwindSafe, catch_unwind},
     path::PathBuf,
     sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError},
@@ -118,7 +119,7 @@ impl State {
     }
 }
 
-type Notify = Box<dyn Fn(Snapshot) + Send + Sync>;
+type Notify = Box<dyn Fn(&Queue) + Send + Sync>;
 
 struct Inner {
     state: Mutex<State>,
@@ -132,9 +133,10 @@ struct Inner {
 pub struct Queue(Arc<Inner>);
 
 impl Queue {
-    /// `notify` dipanggil setiap ada perubahan, bisa dari thread mana pun.
+    /// `notify` dipanggil setiap ada perubahan, bisa dari thread mana pun. Daftar tidak disalin
+    /// di sini; penerima memanggil `snapshot` sesering yang ia butuhkan.
     /// Hasil tiap pekerjaan dicatat ke riwayat di `store`.
-    pub fn new(store: Arc<Store>, notify: impl Fn(Snapshot) + Send + Sync + 'static) -> Self {
+    pub fn new(store: Arc<Store>, notify: impl Fn(&Queue) + Send + Sync + 'static) -> Self {
         Self(Arc::new(Inner {
             state: Mutex::default(),
             idle: Condvar::new(),
@@ -149,13 +151,13 @@ impl Queue {
 
     /// Mengubah state, lalu memberi tahu setelah lock dilepas.
     fn update<R>(&self, change: impl FnOnce(&mut State) -> R) -> R {
-        let (result, snapshot) = {
+        let result = {
             let mut state = self.lock();
             let result = change(&mut state);
             state.revision += 1;
-            (result, state.snapshot())
+            result
         };
-        (self.0.notify)(snapshot);
+        (self.0.notify)(self);
         result
     }
 
@@ -168,9 +170,16 @@ impl Queue {
         // Baca disk di luar lock supaya UI tidak tertahan.
         let found: Vec<_> = paths.into_iter().map(|p| (detect(&p), p)).collect();
         self.update(|state| {
+            let mut listed: HashSet<PathBuf> = state
+                .entries
+                .iter()
+                .filter_map(|e| match &e.source {
+                    Source::One(path) => Some(path.clone()),
+                    Source::Pack(_) => None,
+                })
+                .collect();
             for (detected, path) in found {
-                let listed = |e: &Entry| matches!(&e.source, Source::One(p) if *p == path);
-                if !state.entries.iter().any(listed) {
+                if listed.insert(path.clone()) {
                     state.next_id += 1;
                     let entry = Entry::new(state.next_id, path, detected, state.media.as_deref());
                     state.entries.push(entry);

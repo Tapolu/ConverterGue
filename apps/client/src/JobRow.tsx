@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { Format, Job } from "./bindings";
 import { formatLabel, targetLabel, useT } from "./i18n";
 import { Icon, KindIcon, kindOf } from "./icons";
@@ -7,14 +8,14 @@ import { field, iconButton, link } from "./ui";
 interface Props {
   job: Job;
   target: Format | undefined;
-  onTarget: (target: Format) => void;
-  onCancel: () => void;
-  onRemove: () => void;
-  onReveal: () => void;
+  onTarget: (id: number, target: Format) => void;
+  onCancel: (id: number) => void;
+  onRemove: (id: number) => void;
+  onReveal: (id: number) => void;
 }
 
 /** Satu file dibaca dari kiri ke kanan: nama, format asal, panah, format tujuan. */
-export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: Props) {
+export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: Props) {
   const t = useT();
   const active = isActive(job);
   const bad = job.state === "failed" || job.state === "unsupported";
@@ -24,7 +25,8 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
   const input = job.detection?.format;
 
   return (
-    <li className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto_2rem] items-center gap-x-3 py-2.5">
+    // Baris di luar layar tidak dihitung tata letaknya. -mx-1 px-1 memberi ruang untuk garis fokus.
+    <li className="-mx-1 grid grid-cols-[1.25rem_minmax(0,1fr)_auto_2rem] items-center gap-x-3 px-1 py-2.5 [contain-intrinsic-size:auto_4.5rem] [content-visibility:auto]">
       <span className="text-soft">
         <KindIcon kind={input && kindOf(input)} />
       </span>
@@ -44,7 +46,7 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
               aria-label={t.targetFor(job.name)}
               value={shown ?? ""}
               disabled={active}
-              onChange={(e) => onTarget(e.target.value as Format)}
+              onChange={(e) => onTarget(job.id, e.target.value as Format)}
             >
               <option value="" disabled>
                 {t.chooseTarget}
@@ -65,7 +67,7 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
         aria-label={active ? t.cancelJobLabel(job.name) : t.removeLabel(job.name)}
         title={active ? t.cancelJob : t.remove}
         disabled={job.state === "cancelling"}
-        onClick={active ? onCancel : onRemove}
+        onClick={() => (active ? onCancel : onRemove)(job.id)}
       >
         <Icon name="close" />
       </button>
@@ -101,7 +103,7 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
               type="button"
               className={link}
               aria-label={t.revealLabel(job.outputName ?? "")}
-              onClick={onReveal}
+              onClick={() => onReveal(job.id)}
             >
               {t.reveal}
             </button>
@@ -120,4 +122,4 @@ export function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: 
       </div>
     </li>
   );
-}
+});
