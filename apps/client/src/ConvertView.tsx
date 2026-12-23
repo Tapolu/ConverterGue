@@ -18,7 +18,7 @@ import {
 } from "./jobs";
 import { OptionsBar } from "./OptionsBar";
 import { OutputFolder } from "./OutputFolder";
-import { button, field, muted, primary } from "./ui";
+import { button, field, muted, panel, primary } from "./ui";
 import type { Run } from "./useQueue";
 
 const KIND_ORDER: Kind[] = ["image", "video", "audio", "data", "text", "archive"];
@@ -72,13 +72,16 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
   return (
     <>
       <main
-        className={`min-h-0 flex-1 overflow-y-auto px-6 py-4 ${dragging && jobs.length > 0 ? "bg-wash outline-2 -outline-offset-8 outline-dashed outline-accent" : ""}`}
+        className={`min-h-0 flex-1 overflow-y-auto px-3 py-3 ${dragging && jobs.length > 0 ? "bg-wash outline-2 -outline-offset-8 outline-dashed outline-accent" : ""}`}
       >
         {jobs.length === 0 ? (
           <div
-            className={`flex min-h-full flex-col justify-center gap-8 rounded-xl border-2 border-dashed px-8 py-8 ${dragging ? "border-accent bg-wash" : "border-line"}`}
+            className={`${panel} flex min-h-full flex-col justify-center gap-8 border-2! border-dashed! px-8 py-8 ${dragging ? "border-accent!" : "border-edge/50!"}`}
           >
             <div>
+              <span className="mb-4 grid size-14 place-items-center rounded-2xl bg-linear-to-br from-accent to-accent-hover text-on-accent shadow-lg *:scale-150">
+                <KindIcon kind="folder" />
+              </span>
               <p className="text-2xl font-semibold tracking-tight text-balance">{dragging ? t.dropHere : t.dropHint}</p>
               <p className={`mt-1 ${muted}`}>{t.local}</p>
               <div className="mt-5 flex items-center gap-2">
@@ -93,8 +96,8 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
             <div>
               <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
                 {kinds.map(([kind, formats]) => (
-                  <li key={kind} className="flex gap-3 text-sm">
-                    <span className="text-accent">
+                  <li key={kind} className="card flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-wash text-accent">
                       <KindIcon kind={kind} />
                     </span>
                     <span>
@@ -109,7 +112,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={`${panel} flex flex-wrap items-center gap-2 p-2`}>
               <button type="button" className={button} onClick={() => run(pickFiles())}>
                 {t.addFiles}
               </button>
@@ -159,7 +162,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
                 {t.clearList}
               </button>
             </div>
-            <ul className="mt-2 divide-y divide-line">
+            <ul className="mt-2">
               {jobs.map((job) => (
                 <JobRow
                   key={job.id}
@@ -173,7 +176,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
               ))}
             </ul>
             {packable.length > 1 && (
-              <div className="flex items-center gap-2 border-t border-line pt-3">
+              <div className={`${panel} mt-2 flex w-fit items-center gap-2 p-2`}>
                 <button
                   type="button"
                   className={button}
@@ -200,7 +203,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
       </main>
 
       {jobs.length > 0 && (
-        <footer className="flex flex-col gap-3 border-t border-line bg-panel px-6 py-3">
+        <footer className={`${panel} mx-3 mb-3 flex flex-col gap-3 px-4 py-3`}>
           <OptionsBar jobs={jobs} chosen={chosen} draft={draft} onDraft={setDraft} run={run} reload={reload} />
           <div className="flex flex-wrap items-center gap-3">
             <OutputFolder dir={outputDir} run={run} />

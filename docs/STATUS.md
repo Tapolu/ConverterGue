@@ -1,6 +1,6 @@
 # Status
 
-Terakhir diperbarui: 23 Desember 2026, setelah M5.
+Terakhir diperbarui: 23 Desember 2026, setelah kustomisasi tampilan.
 
 ## Terverifikasi (macOS 27, Apple M6)
 
@@ -11,6 +11,9 @@ Terakhir diperbarui: 23 Desember 2026, setelah M5.
 - `.app` 9,6 MB dan `.dmg` 4,3 MB, bertanda tangan ad-hoc (valid), belum dinotarisasi. Angka lengkap di
   [PERFORMA.md](PERFORMA.md), cara pasang di [INSTALL.md](INSTALL.md).
 - App bertanda tangan (M5): konversi termasuk FFmpeg jalan, dan daftar 10.000 file selesai.
+- Tampilan bisa diatur: 7 template latar atau gambar sendiri, 5 warna aksen, dan kepekatan panel. Di app asli,
+  gambar sendiri tampil dan pergantian latar serta aksen jalan. Tombol "Pakai gambar sendiri" (dialog) belum
+  dicoba tangan.
 - Desain UI baru: tata letak, progres, dan hasil diukur lewat skrip di app asli. Tampilannya dilihat di browser
   (terang, gelap, dan jendela terkecil); jendela app asli belum bisa difoto, jadi perlu dilihat owner.
 - App asli (M4): mengaktifkan FFmpeg, konversi MOV dan FLAC, progres, dan keluar di tengah konversi tanpa file atau

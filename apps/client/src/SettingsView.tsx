@@ -1,4 +1,5 @@
-import type { Lang, Preset, Settings, Theme } from "./bindings";
+import { AppearanceSettings } from "./AppearanceSettings";
+import type { Lang, Preset, Settings } from "./bindings";
 import { targetLabel, useT } from "./i18n";
 import { type AppInfo, deletePreset, saveSettings } from "./ipc";
 import { MediaSettings } from "./MediaSettings";
@@ -6,7 +7,6 @@ import { button, field, heading, muted } from "./ui";
 import type { Run } from "./useQueue";
 
 const DAYS = [0, 7, 30, 90, 365];
-const THEMES: Theme[] = ["system", "light", "dark"];
 
 interface Props {
   info: AppInfo;
@@ -24,7 +24,7 @@ export function SettingsView({ info, presets, run, reload }: Props) {
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
-      <div className="max-w-2xl divide-y divide-line px-6 *:py-5">
+      <div className="mx-auto flex max-w-2xl flex-col gap-3 p-3 *:card *:glass *:rounded-2xl *:p-5">
       {info.storageError && (
         <p role="alert" className="text-sm font-medium text-danger">
           {t.settings.storage} {info.storageError}
@@ -36,16 +36,6 @@ export function SettingsView({ info, presets, run, reload }: Props) {
           <select className={`${field} w-48`} value={settings.lang} onChange={(e) => set({ lang: e.target.value as Lang })}>
             <option value="id">Bahasa Indonesia</option>
             <option value="en">English</option>
-          </select>
-        </label>
-        <label className={row}>
-          <span>{t.settings.theme}</span>
-          <select className={`${field} w-48`} value={settings.theme} onChange={(e) => set({ theme: e.target.value as Theme })}>
-            {THEMES.map((theme) => (
-              <option key={theme} value={theme}>
-                {t.settings.themes[theme]}
-              </option>
-            ))}
           </select>
         </label>
         <label className={row}>
@@ -67,6 +57,8 @@ export function SettingsView({ info, presets, run, reload }: Props) {
           {t.settings.keepHelp}
         </p>
       </div>
+
+      <AppearanceSettings info={info} set={set} run={run} reload={reload} />
 
       <MediaSettings run={run} />
 

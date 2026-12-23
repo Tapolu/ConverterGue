@@ -24,11 +24,11 @@ window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEvent
 function setup(initial: Snapshot, presets: Preset[] = [], history: HistoryItem[] = []) {
   const calls = vi.fn();
   let media = { path: null as string | null, version: null as string | null, license: "GPL", found: "/opt/ffmpeg", error: null };
-  let settings: Settings = { lang: "id", theme: "system", historyDays: 30 };
+  let settings: Settings = { lang: "id", theme: "system", historyDays: 30, background: "aurora", accent: "green", panelOpacity: 80 };
   mockIPC(
     (cmd, args) => {
       if (cmd === "snapshot") return initial;
-      if (cmd === "app_info") return { version: "0", routes: [route("png", "jpeg")], settings, storageError: null };
+      if (cmd === "app_info") return { version: "0", routes: [route("png", "jpeg")], settings, storageError: null, backgroundImage: null };
       if (cmd === "presets") return presets;
       if (cmd === "history") return history;
       if (cmd === "media_status") return media;

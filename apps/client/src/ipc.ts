@@ -7,6 +7,7 @@ export interface AppInfo {
   routes: Route[];
   settings: Settings;
   storageError: string | null;
+  backgroundImage: string | null;
 }
 
 export interface MediaStatus {
@@ -25,6 +26,8 @@ export interface StartRequest {
 
 export const getAppInfo = () => invoke<AppInfo>("app_info");
 export const saveSettings = (settings: Settings) => invoke<void>("save_settings", { settings });
+export const pickBackground = () => invoke<void>("pick_background");
+export const removeBackground = () => invoke<void>("remove_background");
 export const getPresets = () => invoke<Preset[]>("presets");
 export const savePreset = (name: string, target: Format, options: Options) =>
   invoke<void>("save_preset", { name, target, options });

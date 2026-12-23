@@ -477,3 +477,25 @@ fn every_data_route_carries_the_values() {
     println!("{tested} rute data");
     assert!(tested >= 10);
 }
+
+#[test]
+fn a_background_image_is_a_small_copy_and_the_source_is_untouched() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let store = convertergue_core::Store::in_memory().unwrap();
+    let path = dir.path().join("latar.png");
+    image::RgbImage::new(4000, 100).save(&path).unwrap();
+    let before = std::fs::read(&path).unwrap();
+
+    store.set_background_image(Some(&path)).unwrap();
+    let url = store.background_image().unwrap().unwrap();
+    assert!(url.starts_with("data:image/jpeg;base64,"));
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+
+    let text = dir.path().join("a.txt");
+    std::fs::write(&text, "bukan gambar").unwrap();
+    assert!(store.set_background_image(Some(&text)).is_err());
+    assert_eq!(store.background_image().unwrap().unwrap(), url);
+
+    store.set_background_image(None).unwrap();
+    assert!(store.background_image().unwrap().is_none());
+}

@@ -4,7 +4,7 @@ import { useT } from "./i18n";
 import { Icon } from "./icons";
 import { clearHistory, getHistory, revealHistory } from "./ipc";
 import { formatBytes } from "./jobs";
-import { button, field, link, muted } from "./ui";
+import { button, field, link, muted, panel } from "./ui";
 import type { Run } from "./useQueue";
 
 const FILTERS: JobState[] = ["completed", "failed", "cancelled"];
@@ -30,13 +30,18 @@ export function HistoryView({ enabled, run }: { enabled: boolean; run: Run }) {
 
   if (!items) return <main className="flex-1" />;
   if (items.length === 0) {
-    return <main className={`flex-1 px-6 py-5 ${muted}`}>{enabled ? t.history.empty : t.history.off}</main>;
+    return (
+      <main className="flex-1 p-3">
+        <p className={`${panel} px-4 py-4 ${muted}`}>{enabled ? t.history.empty : t.history.off}</p>
+      </main>
+    );
   }
   const shown = items.filter((i) => filter === "all" || i.state === filter);
   const time = new Intl.DateTimeFormat(t.locale, { dateStyle: "medium", timeStyle: "short" });
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+    <main className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div className={`${panel} px-4 py-3`}>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm">
           {t.history.filter}
@@ -106,6 +111,7 @@ export function HistoryView({ enabled, run }: { enabled: boolean; run: Run }) {
           </li>
         ))}
       </ul>
+      </div>
     </main>
   );
 }

@@ -11,9 +11,12 @@
   --ink: #17201b;
   --soft: #55625b;
   --accent: #166534;
-  --accent-hover: #0f4a26;
+  --accent-hover: color-mix(in srgb, var(--accent) 82%, var(--accent-shade));
   --on-accent: #ffffff;
-  --wash: #e8f5ec;
+  --accent-shade: #000000;
+  --wash: color-mix(in srgb, var(--accent) 12%, var(--canvas));
+  --solid: 80%;
+  --shadow: 0 1px 2px rgb(15 30 22 / 0.08), 0 8px 24px -12px rgb(15 30 22 / 0.28);
   --danger: #b42318;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2355625b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E");
 }
@@ -28,11 +31,82 @@
   --ink: #e9efeb;
   --soft: #a3b0a8;
   --accent: #6fd198;
-  --accent-hover: #8fdfb0;
-  --on-accent: #0a2414;
-  --wash: #193325;
+  --on-accent: #0a1410;
+  --accent-shade: #ffffff;
+  --wash: color-mix(in srgb, var(--accent) 18%, var(--canvas));
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 28px -12px rgb(0 0 0 / 0.7);
   --danger: #ff9b8f;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a3b0a8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E");
+}
+
+/* Warna aksen pilihan. Terang dan gelap punya nilai sendiri supaya teks tetap terbaca. */
+:root[data-accent="blue"] { --accent: #1d4ed8; }
+:root[data-accent="violet"] { --accent: #6d28d9; }
+:root[data-accent="orange"] { --accent: #a84808; }
+:root[data-accent="rose"] { --accent: #be123c; }
+:root[data-theme="dark"][data-accent="blue"] { --accent: #8ab4ff; }
+:root[data-theme="dark"][data-accent="violet"] { --accent: #bfa6ff; }
+:root[data-theme="dark"][data-accent="orange"] { --accent: #ffb266; }
+:root[data-theme="dark"][data-accent="rose"] { --accent: #ff9db0; }
+
+/*
+ * Template latar. Semuanya gradien CSS, tanpa file gambar. Kelas yang sama dipakai jendela
+ * dan contoh kecil di Pengaturan. --a, --b, --c berbeda untuk terang dan gelap.
+ */
+.bg {
+  background-color: var(--canvas);
+  background-size: cover;
+  background-position: center;
+}
+
+.bg-aurora, .bg-dusk, .bg-ocean, .bg-forest {
+  background-image:
+    radial-gradient(75% 65% at 8% 0%, var(--a), transparent 70%),
+    radial-gradient(65% 70% at 100% 20%, var(--b), transparent 70%),
+    radial-gradient(90% 75% at 45% 110%, var(--c), transparent 70%);
+}
+
+.bg-aurora { --a: #86efc4; --b: #c4b5fd; --c: #7dd3fc; }
+.bg-dusk { --a: #fdba74; --b: #f9a8d4; --c: #c4b5fd; }
+.bg-ocean { --a: #7dd3fc; --b: #93c5fd; --c: #5eead4; }
+.bg-forest { --a: #86efac; --b: #bef264; --c: #6ee7b7; }
+[data-theme="dark"] .bg-aurora { --a: #0f6b4f; --b: #4c2f8f; --c: #0b4f73; }
+[data-theme="dark"] .bg-dusk { --a: #8a3b12; --b: #7a1f55; --c: #3b2a80; }
+[data-theme="dark"] .bg-ocean { --a: #0a4f75; --b: #1e3a8a; --c: #0f5f57; }
+[data-theme="dark"] .bg-forest { --a: #14532d; --b: #3f5212; --c: #065f46; }
+
+.bg-blueprint {
+  background-color: color-mix(in srgb, var(--accent) 9%, var(--canvas));
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--accent) 20%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.bg-dots {
+  background-color: color-mix(in srgb, var(--accent) 6%, var(--canvas));
+  background-image: radial-gradient(color-mix(in srgb, var(--accent) 38%, transparent) 1.5px, transparent 2px);
+  background-size: 20px 20px;
+}
+
+/* Lapisan tipis di atas gambar pengguna supaya teks di luar panel tetap terbaca. */
+.bg-image {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--canvas) 30%, transparent) 0 100%),
+    var(--wallpaper);
+}
+
+/* Permukaan tembus pandang di atas latar. Kepekatannya diatur pengguna. */
+@utility card {
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  background-color: color-mix(in srgb, var(--canvas) var(--solid), transparent);
+  box-shadow: var(--shadow);
+}
+
+/* Blur hanya untuk panel yang jumlahnya sedikit; di ribuan baris akan berat. */
+@utility glass {
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
 }
 
 @theme inline {

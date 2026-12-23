@@ -4,10 +4,14 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use crate::{ConvertError, ErrorCode, Format, JobState, Lang, MediaEngine, Options, lang::tr};
+use crate::{
+    ConvertError, ErrorCode, Format, JobState, Lang, MediaEngine, Options, lang::tr,
+    picture::wallpaper,
+};
 
 const SCHEMA: &str = "
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
@@ -46,6 +50,34 @@ pub enum Theme {
     Dark,
 }
 
+/// Latar jendela. `Image` memakai gambar pilihan pengguna.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "lowercase")]
+pub enum Background {
+    Plain,
+    #[default]
+    Aurora,
+    Dusk,
+    Ocean,
+    Forest,
+    Blueprint,
+    Dots,
+    Image,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "lowercase")]
+pub enum Accent {
+    #[default]
+    Green,
+    Blue,
+    Violet,
+    Orange,
+    Rose,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase", default)]
@@ -54,6 +86,10 @@ pub struct Settings {
     pub theme: Theme,
     /// Lama riwayat disimpan. 0 berarti riwayat dimatikan.
     pub history_days: u32,
+    pub background: Background,
+    pub accent: Accent,
+    /// Kepekatan panel di atas latar, dalam persen.
+    pub panel_opacity: u8,
 }
 
 impl Default for Settings {
@@ -62,6 +98,9 @@ impl Default for Settings {
             lang: Lang::default(),
             theme: Theme::default(),
             history_days: 30,
+            background: Background::default(),
+            accent: Accent::default(),
+            panel_opacity: 80,
         }
     }
 }
@@ -220,6 +259,38 @@ impl Store {
             [text],
         )?;
         self.prune(settings.history_days)
+    }
+
+    /// Gambar latar sebagai data URL, kalau pengguna pernah memilihnya.
+    pub fn background_image(&self) -> Result<Option<String>, ConvertError> {
+        Ok(self
+            .db()
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'background'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
+    /// Menyimpan salinan kecil dari gambar pilihan pengguna. File aslinya hanya dibaca,
+    /// jadi latar tetap ada walaupun file itu dipindah atau dihapus.
+    pub fn set_background_image(&self, source: Option<&Path>) -> Result<(), ConvertError> {
+        let Some(source) = source else {
+            self.db()
+                .execute("DELETE FROM settings WHERE key = 'background'", [])?;
+            return Ok(());
+        };
+        let url = format!(
+            "data:image/jpeg;base64,{}",
+            BASE64.encode(wallpaper(source)?)
+        );
+        self.db().execute(
+            "INSERT INTO settings VALUES ('background', ?1)
+             ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            [url],
+        )?;
+        Ok(())
     }
 
     /// FFmpeg yang disetujui pengguna. Terpisah dari `Settings` karena path ini dijalankan,

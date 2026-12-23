@@ -22,7 +22,7 @@ pub use lang::{Lang, Text, lang, set_lang};
 pub use media::{MediaEngine, VideoQuality};
 pub use queue::{Job, JobState, Queue, Snapshot};
 pub use registry::{Engine, Operation, Options, Route, find_route, routes};
-pub use store::{HistoryItem, Preset, Settings, Store, Theme};
+pub use store::{Accent, Background, HistoryItem, Preset, Settings, Store, Theme};
 
 #[cfg(test)]
 mod bindings;

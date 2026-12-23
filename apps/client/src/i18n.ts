@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { ErrorCode, Format, JobState, Lang, Theme, VideoQuality } from "./bindings";
+import type { Accent, Background, ErrorCode, Format, JobState, Lang, Theme, VideoQuality } from "./bindings";
 import type { Kind } from "./icons";
 
 const id = {
@@ -101,6 +101,16 @@ const id = {
     noMatch: "Tidak ada riwayat dengan status ini.",
     clear: "Hapus riwayat",
     confirm: "Hapus semua riwayat? File hasil tidak ikut terhapus.",
+  },
+  appearance: {
+    title: "Tampilan",
+    background: "Latar belakang",
+    backgrounds: { plain: "Polos", aurora: "Aurora", dusk: "Senja", ocean: "Laut", forest: "Hutan", blueprint: "Cetak biru", dots: "Titik", image: "Gambarku" } satisfies Record<Background, string>,
+    pick: "Pakai gambar sendiri",
+    removeImage: "Hapus gambar",
+    accent: "Warna aksen",
+    accents: { green: "Hijau", blue: "Biru", violet: "Ungu", orange: "Oranye", rose: "Merah muda" } satisfies Record<Accent, string>,
+    opacity: "Kepekatan panel",
   },
   settings: {
     language: "Bahasa",
@@ -219,6 +229,16 @@ const en: Dict = {
     noMatch: "No history with this status.",
     clear: "Clear history",
     confirm: "Clear all history? Output files are not deleted.",
+  },
+  appearance: {
+    title: "Appearance",
+    background: "Background",
+    backgrounds: { plain: "Plain", aurora: "Aurora", dusk: "Dusk", ocean: "Ocean", forest: "Forest", blueprint: "Blueprint", dots: "Dots", image: "My image" },
+    pick: "Use my own image",
+    removeImage: "Remove image",
+    accent: "Accent color",
+    accents: { green: "Green", blue: "Blue", violet: "Violet", orange: "Orange", rose: "Pink" },
+    opacity: "Panel opacity",
   },
   settings: {
     language: "Language",

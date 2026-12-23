@@ -7,8 +7,8 @@ use std::{
 };
 
 use convertergue_core::{
-    ConvertError, ErrorCode, Format, HistoryItem, Lang, MediaEngine, Options, Preset, Queue, Route,
-    Settings, Snapshot, Store, lang, routes, set_lang,
+    Background, ConvertError, ErrorCode, Format, HistoryItem, Lang, MediaEngine, Options, Preset,
+    Queue, Route, Settings, Snapshot, Store, lang, routes, set_lang,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, DragDropEvent, Emitter, Manager, RunEvent, State, WindowEvent};
@@ -29,6 +29,7 @@ struct AppInfo {
     routes: &'static [Route],
     settings: Settings,
     storage_error: Option<String>,
+    background_image: Option<String>,
 }
 
 /// FFmpeg yang aktif, dan yang ditemukan tapi belum disetujui.
@@ -61,6 +62,7 @@ fn app_info(store: Storage, error: State<StorageError>) -> Result<AppInfo, Conve
         routes: routes(),
         settings: store.settings()?,
         storage_error: error.0.clone(),
+        background_image: store.background_image()?,
     })
 }
 
@@ -75,6 +77,34 @@ fn save_settings(
     // Catatan rute di snapshot ikut bahasa yang baru.
     queue.refresh();
     Ok(())
+}
+
+/// Gambar dipilih lewat dialog di Rust, sama seperti file lain: WebView tidak memegang path.
+#[tauri::command]
+async fn pick_background(app: AppHandle) -> Result<(), ConvertError> {
+    let Some(file) = app.dialog().file().blocking_pick_file() else {
+        return Ok(());
+    };
+    let store = app.state::<Arc<Store>>();
+    store.set_background_image(Some(&file.into_path().map_err(internal)?))?;
+    let settings = Settings {
+        background: Background::Image,
+        ..store.settings()?
+    };
+    store.set_settings(&settings)
+}
+
+#[tauri::command]
+fn remove_background(store: Storage) -> Result<(), ConvertError> {
+    store.set_background_image(None)?;
+    let settings = store.settings()?;
+    if settings.background != Background::Image {
+        return Ok(());
+    }
+    store.set_settings(&Settings {
+        background: Background::default(),
+        ..settings
+    })
 }
 
 #[tauri::command]
@@ -298,6 +328,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             app_info,
             save_settings,
+            pick_background,
+            remove_background,
             presets,
             save_preset,
             delete_preset,

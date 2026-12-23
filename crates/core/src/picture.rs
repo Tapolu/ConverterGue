@@ -103,6 +103,31 @@ fn is_animated(path: &Path, format: Format) -> Result<bool, ConvertError> {
     }
 }
 
+const WALLPAPER_SIDE: u32 = 2560;
+
+/// Gambar latar: dikecilkan ke ukuran layar dan disimpan sebagai JPEG tanpa metadata.
+pub(crate) fn wallpaper(path: &Path) -> Result<Vec<u8>, ConvertError> {
+    let format = crate::detect(path)?.format;
+    if image_format(format).is_err() {
+        return Err(ConvertError::new(
+            ErrorCode::UnsupportedFormat,
+            tr!(
+                "latar harus gambar PNG, JPEG, WebP, atau BMP",
+                "the background must be a PNG, JPEG, WebP, or BMP image"
+            ),
+        ));
+    }
+    let mut image = decode(path, format, &CancelToken::default())?.image;
+    if image.width().max(image.height()) > WALLPAPER_SIDE {
+        image = image.resize(WALLPAPER_SIDE, WALLPAPER_SIDE, FilterType::Triangle);
+    }
+    let mut jpeg = Vec::new();
+    JpegEncoder::new_with_quality(&mut jpeg, 82)
+        .encode_image(&flatten(image).into_rgb8())
+        .map_err(encode_error)?;
+    Ok(jpeg)
+}
+
 /// Menempelkan gambar transparan ke latar putih.
 fn flatten(image: DynamicImage) -> DynamicImage {
     if !image.color().has_alpha() {

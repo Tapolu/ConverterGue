@@ -11,6 +11,7 @@ fn presets_and_settings_survive_reopening() {
         lang: Lang::En,
         theme: Theme::Dark,
         history_days: 7,
+        ..Settings::default()
     };
     store.set_settings(&settings).unwrap();
     let web = |quality| Options {

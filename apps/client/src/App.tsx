@@ -3,8 +3,9 @@ import { ConvertView } from "./ConvertView";
 import { HistoryView } from "./HistoryView";
 import { SettingsView } from "./SettingsView";
 import { LangContext, useT } from "./i18n";
-import { useTheme } from "./theme";
-import { navButton } from "./ui";
+import { useAppearance, useTheme } from "./theme";
+import { KindIcon } from "./icons";
+import { navButton, panel } from "./ui";
 import { useQueue } from "./useQueue";
 
 const PAGES = ["convert", "history", "settings"] as const;
@@ -13,7 +14,14 @@ type Page = (typeof PAGES)[number];
 function Nav({ page, onPage }: { page: Page; onPage: (page: Page) => void }) {
   const t = useT();
   return (
-    <nav aria-label={t.nav.label} className="flex gap-1 border-b border-line bg-panel px-5 py-2">
+    <header className={`${panel} mx-3 mt-3 flex items-center gap-3 px-3 py-2`}>
+      <span className="grid size-8 place-items-center rounded-lg bg-linear-to-br from-accent to-accent-hover text-on-accent shadow-md">
+        <KindIcon kind="data" />
+      </span>
+      <span aria-hidden="true" className="font-semibold tracking-tight">
+        ConverterGue
+      </span>
+      <nav aria-label={t.nav.label} className="ml-auto flex gap-1 rounded-xl bg-hover/70 p-1">
       {PAGES.map((p) => (
         <button
           key={p}
@@ -25,7 +33,8 @@ function Nav({ page, onPage }: { page: Page; onPage: (page: Page) => void }) {
           {t.nav[p]}
         </button>
       ))}
-    </nav>
+      </nav>
+    </header>
   );
 }
 
@@ -34,6 +43,7 @@ export function App() {
   const [page, setPage] = useState<Page>("convert");
   const lang = info?.settings.lang ?? "id";
   useTheme(info?.settings.theme ?? "system");
+  useAppearance(info?.settings, info?.backgroundImage);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -45,11 +55,11 @@ export function App() {
 
   return (
     <LangContext value={lang}>
-      <div className="flex h-screen flex-col bg-canvas text-sm text-ink">
+      <div className={`bg bg-${info?.settings.background ?? "plain"} flex h-screen flex-col text-sm text-ink`}>
         <h1 className="sr-only">ConverterGue</h1>
         <Nav page={page} onPage={setPage} />
         {error && (
-          <p role="alert" className="border-b border-line px-6 py-2 text-sm font-medium text-danger">
+          <p role="alert" className={`${panel} mx-3 mt-3 px-4 py-2 text-sm font-medium text-danger`}>
             {error}
           </p>
         )}

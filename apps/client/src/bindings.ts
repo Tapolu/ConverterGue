@@ -70,11 +70,19 @@ export type Lang = "id" | "en";
 
 export type Theme = "system" | "light" | "dark";
 
+export type Background = "plain" | "aurora" | "dusk" | "ocean" | "forest" | "blueprint" | "dots" | "image";
+
+export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
+
 export type Settings = { lang: Lang, theme: Theme, 
 /**
  * Lama riwayat disimpan. 0 berarti riwayat dimatikan.
  */
-historyDays: number, };
+historyDays: number, background: Background, accent: Accent, 
+/**
+ * Kepekatan panel di atas latar, dalam persen.
+ */
+panelOpacity: number, };
 
 export type Preset = { id: number, name: string, target: Format, options: Options, };
 
