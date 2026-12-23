@@ -1,0 +1,39 @@
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#3b7554, #95d4ad);
+  --on-accent: light-dark(#ffffff, #0a1410);
+  --canvas: light-dark(#ffffff, #141a17);
+  --ink: light-dark(#17201b, #e9efeb);
+  --soft: light-dark(#4d5a53, #a3b0a8);
+  --bg: color-mix(in srgb, var(--accent) 9%, light-dark(#fbfbfa, #101213));
+  --line: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  background: var(--bg) radial-gradient(color-mix(in srgb, var(--accent) 30%, transparent) 1.5px, transparent 2px) 0 0 / 18px 18px;
+  color: var(--ink);
+  font: 1rem/1.6 system-ui, sans-serif;
+  padding: 1.25rem;
+}
+header, main, footer { max-width: 56rem; margin-inline: auto; }
+header { display: flex; align-items: center; gap: .75rem; font-weight: 600; }
+header nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 1rem; font-weight: 400; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+section {
+  margin-top: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: color-mix(in srgb, var(--canvas) 80%, transparent);
+}
+h1 { font-size: clamp(1.75rem, 1rem + 3vw, 2.75rem); line-height: 1.15; letter-spacing: -.02em; margin-block: 1rem .75rem; text-wrap: balance; }
+h2 { font-size: 1.15rem; color: var(--accent); margin-bottom: .5rem; }
+p + p, ul, pre, table { margin-top: .75rem; }
+.soft { color: var(--soft); }
+.tag { display: inline-block; margin-top: 1rem; padding: .4rem .9rem; border-radius: .5rem; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+ul { padding-left: 1.2rem; }
+pre { overflow-x: auto; padding: .9rem 1rem; border-radius: .5rem; background: color-mix(in srgb, var(--accent) 12%, var(--canvas)); font-size: .875rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .45rem .75rem .45rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+footer { margin-block: 1.5rem; font-size: .875rem; color: var(--soft); }

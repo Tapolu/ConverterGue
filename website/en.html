@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'">
+<title>ConverterGue: convert files on your own computer</title>
+<meta name="description" content="A desktop and command line file converter. Files are never uploaded.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="logo.svg" alt="" width="36" height="36">
+  <span>ConverterGue</span>
+  <nav><a href="#formats">Formats</a> <a href="#install">Install</a> <a href="index.html" lang="id">Indonesia</a></nav>
+</header>
+<main>
+<section>
+  <h1>Convert files without uploading them</h1>
+  <p>ConverterGue runs on your own computer. No account, ads, or telemetry, and converting does not use the internet. Source files are not changed, and existing files are not overwritten.</p>
+  <span class="tag">Not released yet (v0.1.0)</span>
+  <p class="soft">There is no download yet. This page is a draft.</p>
+</section>
+<section id="formats">
+  <h2>Formats</h2>
+  <table>
+    <tr><th>Images</th><td>PNG, JPEG, WebP, BMP, with resizing</td></tr>
+    <tr><th>Data</th><td>JSON, CSV, YAML, TOML</td></tr>
+    <tr><th>Text</th><td>Markdown and TXT to HTML</td></tr>
+    <tr><th>Archives</th><td>ZIP, TAR, TAR.GZ, GZ</td></tr>
+    <tr><th>Audio, video</th><td>MP3, WAV, FLAC, OGG, M4A, MP4, MOV, WebM, MKV. Needs an FFmpeg that you install yourself.</td></tr>
+  </table>
+</section>
+<section>
+  <h2>App and CLI, one engine</h2>
+  <p>Drop many files onto the app window, or use commands in scripts. The CLI can print JSON.</p>
+  <pre><code>convertergue convert foto.png --to jpeg --quality 85
+convertergue convert data.json --to csv
+convertergue pack catatan.md folder --to zip --name paket
+convertergue extract paket.zip</code></pre>
+</section>
+<section id="install">
+  <h2>System support</h2>
+  <table>
+    <tr><th>macOS 13.3+, Apple Silicon</th><td>Built and tested on macOS 27. Not notarized, so you have to allow it by hand.</td></tr>
+    <tr><th>Intel Mac</th><td>Not supported yet.</td></tr>
+    <tr><th>Windows</th><td>Configured, never built.</td></tr>
+    <tr><th>Linux</th><td>No installer yet.</td></tr>
+  </table>
+</section>
+</main>
+<footer>Source is not published yet. No license has been chosen.</footer>
+</body>
+</html>

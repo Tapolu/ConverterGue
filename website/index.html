@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'">
+<title>ConverterGue: konversi file di komputer sendiri</title>
+<meta name="description" content="Konverter file desktop dan CLI. File tidak diunggah ke mana pun.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="logo.svg" alt="" width="36" height="36">
+  <span>ConverterGue</span>
+  <nav><a href="#format">Format</a> <a href="#pasang">Pasang</a> <a href="en.html" lang="en">English</a></nav>
+</header>
+<main>
+<section>
+  <h1>Konversi file tanpa mengunggahnya</h1>
+  <p>ConverterGue jalan di komputermu sendiri. Tidak ada akun, iklan, atau telemetri, dan konversi tidak memakai internet. File asal tidak diubah, dan file yang sudah ada tidak ditimpa.</p>
+  <span class="tag">Belum dirilis (v0.1.0)</span>
+  <p class="soft">Belum ada unduhan. Halaman ini draf.</p>
+</section>
+<section id="format">
+  <h2>Format</h2>
+  <table>
+    <tr><th>Gambar</th><td>PNG, JPEG, WebP, BMP, termasuk ubah ukuran</td></tr>
+    <tr><th>Data</th><td>JSON, CSV, YAML, TOML</td></tr>
+    <tr><th>Teks</th><td>Markdown dan TXT ke HTML</td></tr>
+    <tr><th>Arsip</th><td>ZIP, TAR, TAR.GZ, GZ</td></tr>
+    <tr><th>Audio, video</th><td>MP3, WAV, FLAC, OGG, M4A, MP4, MOV, WebM, MKV. Butuh FFmpeg yang kamu pasang sendiri.</td></tr>
+  </table>
+</section>
+<section>
+  <h2>App dan CLI, satu mesin</h2>
+  <p>Tarik banyak file ke jendela app, atau pakai perintah untuk script. CLI bisa mengeluarkan JSON.</p>
+  <pre><code>convertergue convert foto.png --to jpeg --quality 85
+convertergue convert data.json --to csv
+convertergue pack catatan.md folder --to zip --name paket
+convertergue extract paket.zip</code></pre>
+</section>
+<section id="pasang">
+  <h2>Dukungan sistem</h2>
+  <table>
+    <tr><th>macOS 13.3+, Apple Silicon</th><td>Dibangun dan diuji di macOS 27. Belum dinotarisasi, jadi harus diizinkan manual.</td></tr>
+    <tr><th>Mac Intel</th><td>Belum didukung.</td></tr>
+    <tr><th>Windows</th><td>Disiapkan, belum pernah dibangun.</td></tr>
+    <tr><th>Linux</th><td>Belum ada installer.</td></tr>
+  </table>
+</section>
+</main>
+<footer>Source belum dipublikasikan. Lisensi belum ditetapkan.</footer>
+</body>
+</html>

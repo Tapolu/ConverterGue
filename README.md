@@ -17,3 +17,6 @@ dan arsip (ZIP, TAR, TAR.GZ, GZ). Audio dan video butuh FFmpeg yang dipasang sen
 `pnpm cli engine use` atau di Pengaturan. Daftar pasangannya ada di `pnpm cli formats`.
 App desktop: `pnpm app`. Butuh Rust (via rustup), Node 26, pnpm, dan
 [prasyarat Tauri 2](https://v2.tauri.app/start/prerequisites/).
+
+Dokumen: [panduan](docs/PANDUAN.md), [installer](docs/INSTALL.md), [QC](docs/QC.md), [status](docs/STATUS.md),
+[draf rilis](docs/rilis/v0.1.0-draft.md). Draf website ada di `website/`.

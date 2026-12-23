@@ -1,6 +1,6 @@
 # Status
 
-Terakhir diperbarui: 23 Desember 2026, setelah kustomisasi tampilan.
+Terakhir diperbarui: 23 Desember 2026, setelah M6 (draf lokal website, panduan, dan catatan rilis).
 
 ## Terverifikasi (macOS 27, Apple M6)
 
