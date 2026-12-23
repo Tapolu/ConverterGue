@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Menulis THIRD_PARTY_NOTICES.md dari dependency yang ikut di binary macOS arm64. Jalankan: pnpm notices"""
+"""Menulis THIRD_PARTY_NOTICES.md dari dependency yang ikut di binary rilis. Jalankan: pnpm notices"""
 import json, pathlib, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TARGET = "aarch64-apple-darwin"
+TARGETS = ("aarch64-apple-darwin", "x86_64-pc-windows-msvc")
 PREFIXES = ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE", "UNLICENSE")
 # Dipakai hanya kalau paketnya tidak menyertakan file lisensi sendiri.
 MIT = """Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
@@ -35,6 +35,35 @@ SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PRO
 SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
 WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."""
+# Ikut lewat crate webview2-com-sys (WebView2LoaderStatic), yang hanya mencantumkan lisensi MIT miliknya sendiri.
+# Sumber: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3650.58/License
+WEBVIEW2 = """Copyright (C) Microsoft Corporation. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * The name of Microsoft Corporation, or the names of its contributors
+may not be used to endorse or promote products derived from this
+software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."""
 
 
 def run(*cmd):
@@ -47,16 +76,19 @@ def texts(folder):
 
 
 def rust_packages():
-    meta = run("cargo", "metadata", "--offline", "--format-version", "1", "--filter-platform", TARGET)
-    packages = {p["id"]: p for p in meta["packages"]}
-    nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
-    seen, todo = set(), list(meta["workspace_members"])
-    while todo:  # hanya dependency biasa; dev dan build tidak ikut di binary
-        current = todo.pop()
-        if current not in seen:
-            seen.add(current)
-            todo += [d["pkg"] for d in nodes[current]["deps"] if any(k["kind"] is None for k in d["dep_kinds"])]
-    for i in seen - set(meta["workspace_members"]):
+    used, packages = set(), {}
+    for target in TARGETS:  # gabungan semua target; satu file yang sama ikut di semua installer
+        meta = run("cargo", "metadata", "--offline", "--format-version", "1", "--filter-platform", target)
+        packages.update((p["id"], p) for p in meta["packages"])
+        nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
+        seen, todo = set(), list(meta["workspace_members"])
+        while todo:  # hanya dependency biasa; dev dan build tidak ikut di binary
+            current = todo.pop()
+            if current not in seen:
+                seen.add(current)
+                todo += [d["pkg"] for d in nodes[current]["deps"] if any(k["kind"] is None for k in d["dep_kinds"])]
+        used |= seen - set(meta["workspace_members"])
+    for i in used:
         p = packages[i]
         yield (p["name"], p["version"], p["license"], p["authors"], texts(pathlib.Path(p["manifest_path"]).parent))
 
@@ -106,7 +138,8 @@ def main():
         "# Lisensi pihak ketiga",
         "",
         "ConverterGue berlisensi Apache-2.0 (lihat `LICENSE`). Binary-nya memuat komponen berikut, masing-masing dengan",
-        f"lisensinya sendiri. Dibuat oleh `scripts/notices.py` untuk target {TARGET}; jangan diedit tangan.",
+        f"lisensinya sendiri. Dibuat oleh `scripts/notices.py`; jangan diedit tangan. Daftar ini gabungan untuk target",
+        f"{' dan '.join(TARGETS)}, jadi sebagian komponen hanya ikut di salah satunya.",
         "Kalau sebuah komponen menawarkan beberapa lisensi (\"A OR B\"), pilih salah satu yang teksnya disertakan.",
         "",
         "Juga ikut di binary: pustaka standar Rust (MIT atau Apache-2.0) dan SQLite (public domain).",
@@ -130,6 +163,23 @@ def main():
             + ", ".join(sorted(fallback)) + ".",
             "",
         ]
+    sdk = next(version for name, version, *_ in rust if name == "webview2-com-sys")
+    if sdk != "0.39.1":
+        sys.exit(f"webview2-com-sys {sdk}: cek versi SDK WebView2 dan teks lisensinya, lalu perbarui skrip ini")
+    out += [
+        "## Khusus Windows",
+        "",
+        "Installer Windows dibuat dengan NSIS (lisensi zlib/libpng; modul kompresi LZMA di bawah CPL 1.0 dengan",
+        "pengecualian yang mengizinkan linking, https://nsis.sourceforge.io/License) dan plugin nsis-tauri-utils",
+        "(MIT atau Apache-2.0, https://github.com/tauri-apps/nsis-tauri-utils).",
+        "",
+        "App Windows memuat WebView2 Loader dari Microsoft WebView2 SDK:",
+        "",
+        "~~~~",
+        WEBVIEW2,
+        "~~~~",
+        "",
+    ]
     out += ["## Teks lisensi", ""]
     for text, users in sorted(groups.items(), key=lambda g: sorted(g[1])):
         fence = "~~~~"
