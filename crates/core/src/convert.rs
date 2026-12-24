@@ -10,7 +10,7 @@ use tempfile::NamedTempFile;
 
 use crate::{
     CancelToken, ConvertError, Engine, ErrorCode, Format, MediaEngine, Operation, Options, archive,
-    data, detect, find_route, lang::tr, media, picture, text,
+    data, detect, find_route, lang::tr, media, pdf, picture, text, worker,
 };
 
 const MAX_RENAMES: u32 = 999;
@@ -116,6 +116,31 @@ fn run(request: &Request, cancel: &CancelToken) -> Result<Outcome, ConvertError>
     };
 
     let (output, output_bytes) = match route.engine {
+        Engine::NativePdf if route.operation == Operation::Pages => {
+            let slot = Slot {
+                folder: true,
+                ..slot
+            };
+            slot.check()?;
+            // Folder sementara hanya bisa dibuka pemiliknya; `root` di dalamnya punya izin biasa.
+            let staged = tempfile::Builder::new()
+                .prefix(".convertergue-")
+                .tempdir_in(dir)?;
+            let root = staged.path().join("isi");
+            std::fs::create_dir(&root)?;
+            let bytes = worker::to_images(
+                input,
+                *target,
+                options.dpi,
+                options.quality,
+                &root,
+                &stem,
+                cancel,
+                &mut warnings,
+            )?;
+            cancel.check()?;
+            (slot.commit_dir(&root)?, bytes)
+        }
         Engine::NativeArchive if found.format != Format::Gz => {
             let slot = Slot {
                 folder: true,
@@ -161,6 +186,22 @@ fn run(request: &Request, cancel: &CancelToken) -> Result<Outcome, ConvertError>
                 Engine::NativeArchive => {
                     archive::gunzip(input, found.bytes, file, cancel)?;
                     file.sync_all()?;
+                }
+                Engine::NativePdf if found.format == Format::Pdf => {
+                    let text = worker::to_text(input, cancel, &mut warnings)?;
+                    cancel.guard(&mut *file).write_all(text.as_bytes())?;
+                    file.sync_all()?;
+                }
+                Engine::NativePdf if found.format.is_image() => {
+                    let pages = [(input.clone(), found.format)];
+                    let bytes = pdf::from_images(&pages, cancel, &mut warnings)?;
+                    pdf::save(file, bytes, 1)?;
+                }
+                Engine::NativePdf => {
+                    let text = data::read_text(input)?;
+                    let markdown = found.format == Format::Md;
+                    let (bytes, pages) = pdf::from_text(&text, markdown, cancel, &mut warnings)?;
+                    pdf::save(file, bytes, pages)?;
                 }
                 Engine::Ffmpeg => {
                     if let Some(ffmpeg) = ffmpeg {
@@ -281,6 +322,25 @@ fn pack_now(request: &PackRequest, cancel: &CancelToken) -> Result<Outcome, Conv
     };
     let mut warnings = Vec::new();
     let mut input_bytes = 0;
+    if route.engine == Engine::NativePdf {
+        let pages = images_in(inputs, &mut warnings)?;
+        let (output, output_bytes) = slot.write(cancel, |file, _| {
+            for (path, _) in &pages {
+                input_bytes += std::fs::metadata(path)?.len();
+            }
+            let bytes = pdf::from_images(&pages, cancel, &mut warnings)?;
+            pdf::save(file, bytes, pages.len())
+        })?;
+        return Ok(Outcome {
+            input: first.clone(),
+            output,
+            from: Format::Folder,
+            to: *target,
+            input_bytes,
+            output_bytes,
+            warnings,
+        });
+    }
     let (output, output_bytes) = slot.write(cancel, |file, path| {
         let (count, bytes) = archive::pack(inputs, *target, file, cancel, &mut warnings)?;
         input_bytes = bytes;
@@ -296,6 +356,82 @@ fn pack_now(request: &PackRequest, cancel: &CancelToken) -> Result<Outcome, Conv
         output_bytes,
         warnings,
     })
+}
+
+/// Gambar untuk digabung jadi PDF: file sesuai urutan pilihan, isi folder sesuai urutan nama.
+fn images_in(
+    inputs: &[PathBuf],
+    warnings: &mut Vec<String>,
+) -> Result<Vec<(PathBuf, Format)>, ConvertError> {
+    let not_image = |path: &Path| {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        ConvertError::new(
+            ErrorCode::UnsupportedFormat,
+            tr!(
+                "hanya gambar yang bisa digabung jadi PDF: {name}",
+                "only images can be combined into a PDF: {name}"
+            ),
+        )
+    };
+    let mut images = Vec::new();
+    let mut skipped = Vec::new();
+    for input in inputs {
+        if !input.is_dir() {
+            let format = detect(input)?.format;
+            if !format.is_image() {
+                return Err(not_image(input));
+            }
+            images.push((input.clone(), format));
+            continue;
+        }
+        let mut entries = std::fs::read_dir(input)?
+            .map(|e| e.map(|e| e.path()))
+            .collect::<std::io::Result<Vec<_>>>()?;
+        entries.sort_by(|a, b| pdf::natural_order(&a.to_string_lossy(), &b.to_string_lossy()));
+        for path in entries {
+            let hidden = path
+                .file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with('.'));
+            if hidden {
+                continue;
+            }
+            // Symlink dilewati, sama seperti saat memaketkan arsip.
+            let file = path.symlink_metadata()?.is_file();
+            let looks_like_image = path.extension().is_some_and(|e| {
+                ["png", "jpg", "jpeg", "webp", "bmp"]
+                    .iter()
+                    .any(|i| e.eq_ignore_ascii_case(i))
+            });
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            match file.then(|| detect(&path)) {
+                Some(Ok(found)) if found.format.is_image() => images.push((path, found.format)),
+                // Gambar yang rusak tidak boleh hilang diam-diam dari hasil.
+                Some(Err(e)) if looks_like_image => {
+                    return Err(ConvertError::new(e.code, format!("{name}: {}", e.message)));
+                }
+                Some(Ok(_)) if looks_like_image => return Err(not_image(&path)),
+                _ => skipped.push(name.into_owned()),
+            }
+        }
+    }
+    if !skipped.is_empty() {
+        let count = skipped.len();
+        let names = skipped[..count.min(3)].join(", ");
+        warnings.push(tr!(
+            "{count} isi folder dilewati (bukan gambar, subfolder, atau symlink): {names}",
+            "{count} folder entries were skipped (not images, subfolders, or symlinks): {names}"
+        ));
+    }
+    if images.is_empty() {
+        return Err(ConvertError::new(
+            ErrorCode::InvalidOptions,
+            tr!(
+                "tidak ada gambar untuk dijadikan PDF",
+                "there are no images to turn into a PDF"
+            ),
+        ));
+    }
+    Ok(images)
 }
 
 /// Nama yang akan dipakai hasil. Hasil ditulis ke tempat sementara, lalu dipindah tanpa menimpa.

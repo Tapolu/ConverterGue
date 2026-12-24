@@ -23,7 +23,7 @@ fn page(title: &str, body: &str) -> String {
     )
 }
 
-fn parse(text: &str) -> Parser<'_> {
+pub(crate) fn parse(text: &str) -> Parser<'_> {
     let ext =
         Extensions::ENABLE_TABLES | Extensions::ENABLE_STRIKETHROUGH | Extensions::ENABLE_TASKLISTS;
     Parser::new_ext(text, ext)

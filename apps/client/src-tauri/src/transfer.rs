@@ -5,6 +5,7 @@ use convertergue_core::{Engine, Format, Operation, Route, Snapshot};
 /// Di HP tidak ada pemilih folder dan FFmpeg. GZ dikecualikan karena hasilnya satu file.
 pub fn works_on_mobile(route: &Route) -> bool {
     route.engine != Engine::Ffmpeg
+        && route.operation != Operation::Pages
         && (route.operation != Operation::Extract || route.input == Format::Gz)
 }
 

@@ -11,6 +11,8 @@ export interface Draft {
   /** Kosong berarti otomatis: disalin tanpa encode ulang kalau bisa. */
   videoQuality?: VideoQuality | undefined;
   audioKbps?: number | undefined;
+  /** Kosong berarti bawaan (150). Hanya untuk PDF ke gambar. */
+  dpi?: number | undefined;
 }
 
 export const DEFAULTS: Draft = { quality: 85, delimiter: ",", safeCsv: false };
@@ -27,6 +29,18 @@ export const isVideo = (format: Format | undefined) => format !== undefined && V
 const BITRATE: Format[] = ["mp3", "ogg", "m4a"];
 export const hasBitrate = (format: Format | undefined) => format !== undefined && BITRATE.includes(format);
 
+/** Halaman PDF digambar ulang menurut DPI, jadi lebar dan tinggi tidak berlaku. */
+export const isPages = (input: Format | undefined, target: Format) => input === "pdf" && isImage(target);
+
+export const isSized = (input: Format | undefined, target: Format) =>
+  !isPages(input, target) && (isImage(target) || isVideo(target));
+
+/** Format gabungan yang cocok dengan isi daftar. PDF hanya menerima gambar dan folder. */
+export function mergeTargets(jobs: Job[], targets: Format[]): Format[] {
+  const pictures = jobs.every((j) => isImage(j.detection?.format) || j.detection?.format === "folder");
+  return targets.filter((f) => f !== "pdf" || pictures);
+}
+
 export const isActive = (job: Job) =>
   job.state === "queued" || job.state === "running" || job.state === "cancelling";
 
@@ -37,9 +51,10 @@ export const isPackJob = (job: Job) => job.detection === null && job.target !== 
 export const targetOf = (job: Job, chosen: Chosen) => job.routes.find((r) => r.output === chosen[job.id])?.output;
 
 export function optionsFor(target: Format, input: Format | undefined, draft: Draft): Options {
-  const sized = isImage(target) || isVideo(target);
+  const sized = isSized(input, target);
   return {
     ...(target === "jpeg" && { quality: draft.quality }),
+    ...(isPages(input, target) && draft.dpi !== undefined && { dpi: draft.dpi }),
     ...(sized && draft.width !== undefined && { width: draft.width }),
     ...(sized && draft.height !== undefined && { height: draft.height }),
     ...(isVideo(target) && draft.videoQuality && { videoQuality: draft.videoQuality }),

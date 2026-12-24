@@ -4,6 +4,7 @@ import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./App";
+import { mergeTargets } from "./jobs";
 import type { Format, HistoryItem, Job, Preset, Route, Settings, Snapshot } from "./bindings";
 
 const route = (input: Format, output: Format): Route => ({
@@ -118,7 +119,7 @@ test("preset mengisi tujuan dan opsi, dan bisa disimpan", async () => {
 test("menggabungkan file tidak menyertakan arsip gabungan", async () => {
   const packed = job({ id: 3, name: "arsip.zip", detection: null, routes: [], target: "zip", state: "completed" });
   const calls = setup(snap(1, [job({}), job({ id: 2, name: "b.png" }), packed]));
-  fireEvent.click(await screen.findByRole("button", { name: "Gabungkan jadi arsip" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Gabungkan jadi" }));
   expect(calls).toHaveBeenLastCalledWith("pack_jobs", { ids: [1, 2], target: "zip" });
 });
 
@@ -219,4 +220,34 @@ test("di Android error audio tidak menyuruh memasang FFmpeg", async () => {
   await screen.findByText("Audio dan video belum bisa dikonversi di Android.");
   expect(screen.queryByText("aktifkan FFmpeg di Pengaturan")).toBeNull();
   expect(screen.queryByRole("button", { name: "Buka pengaturan FFmpeg" })).toBeNull();
+});
+
+const pdf = job({
+  name: "a.pdf",
+  detection: { format: "pdf", bytes: 2000, extensionMatches: true },
+  routes: [route("pdf", "png"), route("pdf", "txt")],
+});
+
+test("PDF ke gambar menawarkan DPI, bukan lebar dan tinggi", async () => {
+  const calls = setup(snap(1, [pdf]));
+  fireEvent.change(await screen.findByLabelText(/tujuan.*a\.pdf/i), { target: { value: "png" } });
+  expect(screen.queryByLabelText("Lebar maks.")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Ketajaman"), { target: { value: "300" } });
+  fireEvent.click(screen.getByRole("button", { name: "Konversi", current: false }));
+  expect(calls).toHaveBeenLastCalledWith("start_jobs", { requests: [{ id: 1, target: "png", options: { dpi: 300 } }] });
+});
+
+test("gabungan PDF hanya ditawarkan kalau isinya gambar", () => {
+  const targets: Format[] = ["zip", "pdf"];
+  expect(mergeTargets([job({}), job({ id: 2 })], targets)).toEqual(["zip", "pdf"]);
+  expect(mergeTargets([job({}), pdf], targets)).toEqual(["zip"]);
+});
+
+test("preset tidak ditawarkan kalau halaman PDF dan gambar punya opsi berbeda", async () => {
+  const image = job({ id: 2, name: "b.jpg", routes: [route("jpeg", "png")] });
+  setup(snap(1, [pdf, image]));
+  fireEvent.change(await screen.findByLabelText(/tujuan.*a\.pdf/i), { target: { value: "png" } });
+  expect(screen.getByRole("button", { name: "Simpan preset" })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText(/tujuan.*b\.jpg/i), { target: { value: "png" } });
+  expect(screen.queryByRole("button", { name: "Simpan preset" })).toBeNull();
 });

@@ -2,7 +2,7 @@ use std::{
     io::{self, Read, Seek, SeekFrom, Write},
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering},
     },
 };
 
@@ -18,6 +18,7 @@ pub struct CancelToken(Arc<Shared>);
 struct Shared {
     cancelled: AtomicBool,
     percent: AtomicU8,
+    steps: AtomicUsize,
     on_progress: Option<OnProgress>,
 }
 
@@ -31,7 +32,13 @@ impl CancelToken {
         }))
     }
 
+    /// Berapa kali kemajuan dilaporkan, termasuk yang persennya tidak naik.
+    pub(crate) fn steps(&self) -> usize {
+        self.0.steps.load(Ordering::Relaxed)
+    }
+
     pub(crate) fn report(&self, fraction: f64) {
+        self.0.steps.fetch_add(1, Ordering::Relaxed);
         let percent = (fraction * 100.0).clamp(0.0, 99.0) as u8;
         if percent > self.0.percent.fetch_max(percent, Ordering::Relaxed)
             && let Some(notify) = &self.0.on_progress

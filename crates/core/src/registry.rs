@@ -15,6 +15,7 @@ pub enum Engine {
     NativeData,
     NativeText,
     NativeArchive,
+    NativePdf,
     /// FFmpeg milik pengguna; rutenya hanya ada kalau sudah diaktifkan.
     Ffmpeg,
 }
@@ -26,6 +27,8 @@ pub enum Operation {
     Convert,
     Extract,
     Pack,
+    /// Satu file per halaman, dikumpulkan dalam folder baru.
+    Pages,
 }
 
 /// Satu pasangan konversi yang benar-benar didukung. Tidak ada cross-product otomatis.
@@ -50,6 +53,7 @@ const fn route(engine: Engine, input: Format, output: Format, lossy: bool, note:
         operation: match (input, output) {
             (_, Folder) => Operation::Extract,
             (Folder, _) => Operation::Pack,
+            (Pdf, Png | Jpeg) => Operation::Pages,
             _ => Operation::Convert,
         },
         engine,
@@ -70,6 +74,10 @@ const fn text(input: Format, output: Format, lossy: bool, note: Text) -> Route {
     route(Engine::NativeText, input, output, lossy, note)
 }
 
+const fn pdf(input: Format, output: Format, lossy: bool, note: Text) -> Route {
+    route(Engine::NativePdf, input, output, lossy, note)
+}
+
 const fn archive(input: Format, output: Format, note: Text) -> Route {
     route(Engine::NativeArchive, input, output, true, note)
 }
@@ -78,6 +86,30 @@ const fn media(input: Format, output: Format, lossy: bool, note: Text) -> Route 
     route(Engine::Ffmpeg, input, output, lossy, note)
 }
 
+const IMAGE_TO_PDF: Text = Text {
+    id: "Satu halaman mengikuti bentuk gambar; EXIF dihapus",
+    en: "One page shaped like the image; EXIF removed",
+};
+const IMAGES_TO_PDF: Text = Text {
+    id: "Satu halaman per gambar, urut nama; isi folder selain gambar dilewati",
+    en: "One page per image, in name order; other folder contents are skipped",
+};
+const PDF_TO_IMAGE: Text = Text {
+    id: "Satu gambar per halaman di folder baru; teks tidak bisa disalin lagi",
+    en: "One image per page in a new folder; text can no longer be selected",
+};
+const PDF_TO_TXT: Text = Text {
+    id: "Hanya teks; tata letak, tabel, dan gambar hilang; sebagian huruf bisa tidak terbaca",
+    en: "Text only; layout, tables, and images are lost; some characters may not be readable",
+};
+const TXT_TO_PDF: Text = Text {
+    id: "Halaman A4, satu jenis huruf",
+    en: "A4 pages, one typeface",
+};
+const MD_TO_PDF: Text = Text {
+    id: "Tata letak sederhana; tebal, miring, dan gambar tidak ikut",
+    en: "Simple layout; bold, italics, and images are not kept",
+};
 const LOSSY_AUDIO: Text = Text {
     id: "Kompresi lossy, kecuali codec-nya sudah cocok",
     en: "Lossy compression, unless the codec already matches",
@@ -184,6 +216,16 @@ const ROUTES: &[Route] = &[
     image(Bmp, Jpeg, true, TO_JPEG),
     image(Bmp, Webp, false, TO_WEBP),
     image(Bmp, Bmp, true, TO_BMP),
+    pdf(Png, Pdf, false, IMAGE_TO_PDF),
+    pdf(Jpeg, Pdf, false, IMAGE_TO_PDF),
+    pdf(Webp, Pdf, false, IMAGE_TO_PDF),
+    pdf(Bmp, Pdf, false, IMAGE_TO_PDF),
+    pdf(Folder, Pdf, true, IMAGES_TO_PDF),
+    pdf(Pdf, Png, true, PDF_TO_IMAGE),
+    pdf(Pdf, Jpeg, true, PDF_TO_IMAGE),
+    pdf(Pdf, Txt, true, PDF_TO_TXT),
+    pdf(Txt, Pdf, false, TXT_TO_PDF),
+    pdf(Md, Pdf, true, MD_TO_PDF),
     data(Json, Csv, true, TO_CSV),
     data(Json, Yaml, false, JSON_TO_YAML),
     data(Json, Toml, false, TO_TOML),
@@ -301,6 +343,9 @@ pub struct Options {
     /// Bitrate suara 32-320 kbps. Kosong: disalin kalau bisa, selain itu bawaan per format.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub audio_kbps: Option<u32>,
+    /// Kerapatan gambar dari halaman PDF, 36-600 (bawaan 150).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dpi: Option<u32>,
 }
 
 impl Options {
@@ -356,6 +401,17 @@ impl Options {
                     "bitrate harus 32-320 kbps",
                     "bitrate must be 32-320 kbps"
                 ));
+            }
+        }
+        if let Some(dpi) = self.dpi {
+            if route.operation != Operation::Pages {
+                return invalid(tr!(
+                    "dpi hanya berlaku untuk PDF ke gambar",
+                    "DPI only applies to PDF to image"
+                ));
+            }
+            if !(36..=600).contains(&dpi) {
+                return invalid(tr!("dpi harus 36-600", "DPI must be 36-600"));
             }
         }
         if let Some(d) = self.delimiter {

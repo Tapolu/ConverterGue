@@ -9,10 +9,17 @@ dibuka lagi dari **Pengaturan → Tentang → Buka panduan awal**.
 
 1. Tarik file atau folder ke jendela, atau klik **Pilih file**.
 2. Pilih tujuan di tiap baris, atau **Ubah semua ke...**.
-3. Atur opsi (kualitas, ukuran, pemisah CSV) dan folder hasil di bagian bawah. Bawaannya folder file asal.
+3. Atur opsi (kualitas, ukuran, ketajaman PDF, pemisah CSV) dan folder hasil di bagian bawah. Bawaannya folder file asal.
 4. Klik **Konversi**.
 
 File asal tidak pernah diubah. Kalau nama hasil sudah dipakai, app menyimpan sebagai "nama (1)".
+
+## PDF
+
+- Gambar, TXT, atau Markdown bisa jadi PDF. Untuk menggabungkan beberapa gambar jadi satu PDF, pilih **PDF** di sebelah
+  **Gabungkan jadi**.
+- PDF jadi PNG atau JPG menghasilkan folder berisi satu gambar per halaman. Ketajaman bawaannya 150 DPI.
+- PDF jadi TXT hanya mengambil teks. Hasil scan belum bisa (belum ada OCR), dan PDF berpassword ditolak.
 
 ## Audio dan video
 
@@ -43,6 +50,8 @@ convertergue inspect file                         # kenali format dari isinya
 convertergue convert *.png --to webp -o hasil     # folder hasil harus sudah ada
 convertergue convert foto.png --to jpeg --rename  # jangan gagal kalau nama sudah dipakai
 convertergue pack catatan.md folder --to zip
+convertergue pack 1.jpg 2.jpg --to pdf
+convertergue convert dokumen.pdf --to png --dpi 300
 convertergue extract paket.zip
 convertergue engine use                           # aktifkan FFmpeg
 convertergue history

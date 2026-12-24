@@ -75,6 +75,14 @@ def texts(folder):
     return [p.read_text(errors="replace").replace("\r\n", "\n").strip() for p in found]
 
 
+# Font dan data di dalam crate yang lisensinya tidak ada di akar paket.
+ASSETS = (
+    ("hayro-font", "assets/LICENSE_FOXIT", "Font pengganti Foxit untuk membaca PDF"),
+    ("hayro-cmap", "assets/LICENSE.txt", "CMap Adobe untuk membaca PDF"),
+    ("hayro-interpret", "assets/CGATS_LICENSE.txt", "Profil warna ICC untuk membaca PDF"),
+)
+
+
 def rust_packages():
     used, packages = set(), {}
     for target in TARGETS:  # gabungan semua target; satu file yang sama ikut di semua installer
@@ -90,30 +98,40 @@ def rust_packages():
         used |= seen - set(meta["workspace_members"])
     for i in used:
         p = packages[i]
-        yield (p["name"], p["version"], p["license"], p["authors"], texts(pathlib.Path(p["manifest_path"]).parent))
+        folder = pathlib.Path(p["manifest_path"]).parent
+        yield (p["name"], p["version"], p["license"], p["authors"], texts(folder), folder)
+
+
+def assets(rust):
+    folders = {name: folder for name, *_, folder in rust}
+    for name, path, title in ASSETS:
+        if name not in folders:
+            sys.exit(f"{name} tidak lagi dipakai: perbarui ASSETS di skrip ini")
+        yield title, (folders[name] / path).read_text(errors="replace").replace("\r\n", "\n").strip()
+    yield "Noto Sans Regular, font untuk membuat PDF", (ROOT / "crates/core/assets/OFL.txt").read_text().strip()
 
 
 def npm_packages():
     for group in run("pnpm", "--filter", "@convertergue/client", "licenses", "list", "--prod", "--json").values():
         for p in group:
             for version, path in zip(p["versions"], p["paths"]):
-                yield (p["name"], version, p["license"], [p.get("author") or ""], texts(path))
+                yield (p["name"], version, p["license"], [p.get("author") or ""], texts(path), path)
     # Tailwind hanya devDependency, tapi CSS dasarnya ikut di app.
     path = (ROOT / "apps/client/node_modules/tailwindcss").resolve()
     info = json.loads((path / "package.json").read_text())
-    yield ("tailwindcss", info["version"], info["license"], [], texts(path))
+    yield ("tailwindcss", info["version"], info["license"], [], texts(path), path)
 
 
 def main():
     rust, npm = sorted(rust_packages()), sorted(npm_packages())
     groups, fallback, mpl = {}, [], []
     standard = {}
-    for name, version, license, _, found in rust:
+    for name, version, license, _, found, _ in rust:
         for text in found:
             if "Mozilla Public License Version 2.0" in text:
                 standard["MPL-2.0"] = text
     standard["Apache-2.0"] = (ROOT / "LICENSE").read_text().strip()
-    for name, version, license, authors, found in rust + npm:
+    for name, version, license, authors, found, _ in rust + npm:
         label = f"{name} {version}"
         if "MPL-2.0" in license:
             mpl.append((name, version))
@@ -154,7 +172,7 @@ def main():
     ]
     for title, items in (("Crate Rust", rust), ("Paket JavaScript", npm)):
         out += [f"## {title} ({len(items)})", "", "| Komponen | Versi | Lisensi |", "| --- | --- | --- |"]
-        out += [f"| {n} | {v} | {l} |" for n, v, l, _, _ in items] + [""]
+        out += [f"| {n} | {v} | {l} |" for n, v, l, *_ in items] + [""]
     if fallback:
         out += [
             "## Paket tanpa file lisensi",
@@ -180,6 +198,9 @@ def main():
         "~~~~",
         "",
     ]
+    out += ["## Font dan data di dalam binary", ""]
+    for title, text in assets(rust):
+        out += [f"### {title}", "", "~~~~", text, "~~~~", ""]
     out += ["## Teks lisensi", ""]
     for text, users in sorted(groups.items(), key=lambda g: sorted(g[1])):
         fence = "~~~~"

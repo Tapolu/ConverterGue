@@ -12,6 +12,7 @@ pub enum Format {
     Jpeg,
     Webp,
     Bmp,
+    Pdf,
     Json,
     Csv,
     Toml,
@@ -38,11 +39,12 @@ pub enum Format {
 }
 
 impl Format {
-    pub const ALL: [Format; 25] = [
+    pub const ALL: [Format; 26] = [
         Format::Png,
         Format::Jpeg,
         Format::Webp,
         Format::Bmp,
+        Format::Pdf,
         Format::Json,
         Format::Csv,
         Format::Toml,
@@ -72,6 +74,7 @@ impl Format {
             Format::Jpeg => "jpeg",
             Format::Webp => "webp",
             Format::Bmp => "bmp",
+            Format::Pdf => "pdf",
             Format::Json => "json",
             Format::Csv => "csv",
             Format::Toml => "toml",
@@ -103,6 +106,7 @@ impl Format {
             Format::Png => &["png"],
             Format::Webp => &["webp"],
             Format::Bmp => &["bmp"],
+            Format::Pdf => &["pdf"],
             Format::Json => &["json"],
             Format::Csv => &["csv"],
             Format::Toml => &["toml"],
@@ -185,8 +189,12 @@ impl Format {
     }
 
     /// Format yang punya tanda pengenal di isinya, jadi ekstensi saja tidak cukup.
-    fn is_binary(self) -> bool {
-        self.is_image() || self.is_archive() || self.is_audio() || self.is_video()
+    fn is_binary(&self) -> bool {
+        *self == Format::Pdf
+            || self.is_image()
+            || self.is_archive()
+            || self.is_audio()
+            || self.is_video()
     }
 
     pub fn is_archive(self) -> bool {
@@ -223,6 +231,8 @@ fn sniff(head: &[u8], by_ext: Option<Format>) -> Option<Format> {
         && head[15..18] == [0, 0, 0]
     {
         Some(Format::Bmp)
+    } else if head.starts_with(b"%PDF-") {
+        Some(Format::Pdf)
     } else if head.starts_with(b"PK\x03\x04") || head.starts_with(b"PK\x05\x06") {
         Some(Format::Zip)
     } else if head.starts_with(&[0x1F, 0x8B, 8]) {

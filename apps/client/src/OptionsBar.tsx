@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Job, VideoQuality } from "./bindings";
 import { useT } from "./i18n";
 import { savePreset } from "./ipc";
-import { type Chosen, type Draft, hasBitrate, isImage, isVideo, optionsFor, targetOf } from "./jobs";
+import { type Chosen, type Draft, hasBitrate, isPages, isSized, isVideo, optionsFor, targetOf } from "./jobs";
 import { button, field, input as textField } from "./ui";
 import type { Run } from "./useQueue";
 
@@ -17,6 +17,7 @@ interface Props {
 
 const QUALITIES: VideoQuality[] = ["small", "medium", "high"];
 const BITRATES = [96, 128, 192, 256, 320];
+const DPIS = [72, 150, 300, 600];
 
 const label = "flex items-center gap-2 text-sm phone:justify-between";
 
@@ -53,7 +54,9 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
   if (!first) return null;
 
   const set = (change: Partial<Draft>) => onDraft({ ...draft, ...change });
-  const single = picked.every((p) => p.target === first.target);
+  // Preset menyimpan satu set opsi; DPI dan lebar/tinggi tidak bisa berlaku bersamaan.
+  const mixed = picked.some((p) => isPages(p.input, p.target)) && picked.some((p) => isSized(p.input, p.target));
+  const single = !mixed && picked.every((p) => p.target === first.target);
   const input = picked.some((p) => p.input === "csv") ? "csv" : first.input;
 
   const save = () => {
@@ -113,7 +116,24 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
           </select>
         </label>
       )}
-      {picked.some((p) => isImage(p.target) || isVideo(p.target)) && (
+      {picked.some((p) => isPages(p.input, p.target)) && (
+        <label className={label}>
+          {t.dpi}
+          <select
+            className={field}
+            value={draft.dpi ?? ""}
+            onChange={(e) => set({ dpi: Number(e.target.value) || undefined })}
+          >
+            <option value="">{t.auto}</option>
+            {[...new Set([...DPIS, ...(draft.dpi ? [draft.dpi] : [])])].map((n) => (
+              <option key={n} value={n}>
+                {n} DPI
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {picked.some((p) => isSized(p.input, p.target)) && (
         <div className="flex flex-wrap gap-x-5 gap-y-2 phone:grid phone:grid-cols-2 phone:gap-x-3">
           <Side text={t.maxWidth} value={draft.width} onChange={(width) => set({ width })} />
           <Side text={t.maxHeight} value={draft.height} onChange={(height) => set({ height })} />

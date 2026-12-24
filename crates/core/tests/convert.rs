@@ -1,7 +1,7 @@
 use std::{fs, path::Path};
 
 use convertergue_core::{
-    CancelToken, ErrorCode, Format, Options, Request, convert, detect, routes,
+    CancelToken, Engine, ErrorCode, Format, Options, Request, convert, detect, routes,
 };
 use image::{DynamicImage, ImageEncoder, Rgba, RgbaImage};
 use serde_json::{Value, json};
@@ -64,7 +64,7 @@ fn write_sample(path: &Path, format: Format) {
 #[test]
 fn every_image_route_produces_a_readable_file() {
     let mut tested = 0;
-    for route in routes().iter().filter(|r| r.input.is_image()) {
+    for route in routes().iter().filter(|r| r.engine == Engine::NativeImage) {
         let dir = TempDir::new().unwrap();
         let name = format!("a.{}", route.input.extensions()[0]);
         let source = dir.path().join(&name);

@@ -73,11 +73,11 @@ enum Command {
         #[arg(long)]
         rename: bool,
     },
-    /// Gabungkan file dan folder jadi satu arsip
+    /// Gabungkan file dan folder jadi satu arsip, atau gambar jadi satu PDF
     Pack {
         #[arg(required = true)]
         inputs: Vec<PathBuf>,
-        /// zip, tar, atau tar.gz
+        /// zip, tar, tar.gz, atau pdf
         #[arg(long, value_parser = parse_format, default_value = "zip")]
         to: Format,
         /// Folder hasil yang sudah ada (bawaan: folder sumber pertama)
@@ -157,6 +157,9 @@ struct OptionArgs {
     /// Bitrate suara 32-320 kbps untuk MP3, OGG, dan M4A
     #[arg(long)]
     audio_kbps: Option<u32>,
+    /// Kerapatan gambar dari halaman PDF, 36-600 (bawaan 150)
+    #[arg(long)]
+    dpi: Option<u32>,
 }
 
 impl OptionArgs {
@@ -170,6 +173,7 @@ impl OptionArgs {
             safe_csv: self.safe_csv.then_some(true).or(base.safe_csv),
             video_quality: self.video_quality.or(base.video_quality),
             audio_kbps: self.audio_kbps.or(base.audio_kbps),
+            dpi: self.dpi.or(base.dpi),
         }
     }
 }
@@ -357,6 +361,7 @@ fn preset(as_json: bool, action: PresetAction) -> ExitCode {
 }
 
 fn main() -> ExitCode {
+    convertergue_core::enable_pdf_worker();
     let cli = Cli::parse();
     set_lang(cli.lang.unwrap_or_default());
     match cli.command {

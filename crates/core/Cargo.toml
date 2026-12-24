@@ -10,13 +10,17 @@ workspace = true
 
 [dependencies]
 base64 = "0.23"
+cap = "0.1.2"
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 csv = "1.4.0"
 dirs = "7.0.0"
 flate2 = "1.1.11"
+hayro = "0.10"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "bmp"] }
+krilla = "0.8"
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
+rustybuzz = "0.20"
 serde = { version = "1.0.230", features = ["derive"] }
 serde-saphyr = { version = "3.1.0", default-features = false, features = ["serialize", "deserialize"] }
 serde_json = { version = "1.0.157", features = ["float_roundtrip", "preserve_order"] }

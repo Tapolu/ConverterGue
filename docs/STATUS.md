@@ -1,6 +1,6 @@
 # Status
 
-Terakhir diperbarui: 24 Desember 2026, setelah draft release v0.1.0.
+Terakhir diperbarui: 24 Desember 2026, setelah PDF (M7). Draft release v0.1.0 dibuat sebelum PDF.
 
 ## Rilis
 
@@ -18,11 +18,15 @@ batasannya di [ANDROID.md](ANDROID.md).
 
 ## Terverifikasi (macOS 27, Apple M6)
 
-- 76 rute (`pnpm cli formats`): 36 bawaan, dan 40 audio/video yang butuh FFmpeg. Semua punya tes dengan file nyata.
+- 86 rute (`pnpm cli formats`): 46 bawaan, dan 40 audio/video yang butuh FFmpeg. Semua punya tes dengan file nyata.
+- PDF ([ADR 0006](adr/0006-engine-pdf-rust-murni.md)): diuji lewat CLI dan core dengan PDF buatan macOS dan buatan sendiri.
+  Opsi PDF di GUI lolos tes komponen, belum dicoba di app asli. Di Android belum dibangun atau dicoba; PDF ke gambar
+  disembunyikan di sana.
 - FFmpeg yang diuji hanya Homebrew 9.1.
 - Arsip buatan `zip`, `ditto`, dan `tar` macOS bisa diekstrak; hasil kita bisa dibaca `unzip` dan `tar`.
 - CSV 500.000 baris (22 MB): ke JSON 0,5 detik, ke YAML 2,2 detik, puncak RAM sekitar 1,1 GB.
-- `.app` 9,6 MB dan `.dmg` 4,3 MB, bertanda tangan ad-hoc (valid), belum dinotarisasi. Angka lengkap di
+- Dengan PDF, `.app` 18 MB dan `.dmg` 8,5 MB (sebelumnya 9,6 dan 4,3 MB; angka di PERFORMA.md dari sebelum PDF).
+  Bertanda tangan ad-hoc, belum dinotarisasi. Rincian di
   [PERFORMA.md](PERFORMA.md), cara pasang di [INSTALL.md](INSTALL.md).
 - App bertanda tangan (M5): konversi termasuk FFmpeg jalan, dan daftar 10.000 file selesai.
 - Tampilan bisa diatur: 10 template warna lembut, 4 pola latar, atau gambar sendiri, panel 50% tembus. Ukuran ikut jendela. Ada panduan awal untuk FFmpeg dan
@@ -49,6 +53,14 @@ batasannya di [ANDROID.md](ANDROID.md).
 
 ## Batas yang diketahui
 
+- PDF: maksimum 256 MB; 500 halaman ke gambar, 2000 ke teks; 40 juta piksel per halaman. Berpassword ditolak, hasil
+  scan tidak bisa jadi teks. PDF dibaca di proses anak dengan batas memori 2 GB; proses itu dimatikan kalau 120 detik
+  tanpa satu halaman pun selesai. Diuji di macOS dengan gambar raksasa, aliran yang mengembang 4 GB, dan form
+  berantai. Android mengerjakannya di proses app sendiri, jadi di sana batas itu tidak ada. Sebagian isi halaman yang
+  rusak bisa hilang tanpa terdeteksi. Saat proses anak kehabisan memori, macOS mencatat laporan crash untuk
+  `convertergue-desktop`; apakah muncul dialog "quit unexpectedly" belum dilihat.
+- PDF ke teks tidak memulihkan tabel atau kolom. TXT/Markdown ke PDF memakai satu font (Latin, Yunani, Sirilik);
+  huruf lain ditolak. Sumber teksnya maksimum 10 MB.
 - Batal bekerja di antara operasi baca/tulis, jadi gambar yang sedang didekode bisa butuh waktu sejenak.
 - Kalau proses dimatikan paksa (atau Ctrl+C di CLI), file `.convertergue-*` bisa tertinggal di folder tujuan.
 - File data maksimum 64 MB dan harus UTF-8; gambar maksimum 32768 piksel per sisi dan 1 GB setelah dibuka.

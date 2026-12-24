@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import type { Format } from "./bindings";
 
-export type Kind = "image" | "video" | "audio" | "data" | "text" | "archive" | "folder";
+export type Kind = "image" | "document" | "video" | "audio" | "data" | "text" | "archive" | "folder";
 
 const KINDS: Record<Format, Kind> = {
   png: "image", jpeg: "image", webp: "image", bmp: "image",
+  pdf: "document",
   mp4: "video", mov: "video", webm: "video", mkv: "video",
   mp3: "audio", wav: "audio", flac: "audio", ogg: "audio", m4a: "audio",
   json: "data", csv: "data", toml: "data", yaml: "data",
@@ -45,6 +46,7 @@ const SHAPES: Record<Kind | "unknown", ReactNode> = {
       <path d="M2.75 8h14.5M8 8v8.25" />
     </>
   ),
+  document: <path d={`${PAGE}M7.5 9.5h5M7.5 12h5M7.5 14.5h3`} />,
   text: <path d={`${PAGE}M7.5 10h5M7.5 13.25h3`} />,
   archive: (
     <>

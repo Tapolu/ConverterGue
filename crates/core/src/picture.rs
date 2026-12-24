@@ -63,12 +63,16 @@ fn encode_error(e: ImageError) -> ConvertError {
     }
 }
 
-struct Decoded {
-    image: DynamicImage,
-    icc: Option<Vec<u8>>,
+pub(crate) struct Decoded {
+    pub(crate) image: DynamicImage,
+    pub(crate) icc: Option<Vec<u8>>,
 }
 
-fn decode(path: &Path, format: Format, cancel: &CancelToken) -> Result<Decoded, ConvertError> {
+pub(crate) fn decode(
+    path: &Path,
+    format: Format,
+    cancel: &CancelToken,
+) -> Result<Decoded, ConvertError> {
     let mut reader = ImageReader::with_format(
         BufReader::new(cancel.guard(File::open(path)?)),
         image_format(format)?,
@@ -90,7 +94,7 @@ fn decode(path: &Path, format: Format, cancel: &CancelToken) -> Result<Decoded, 
     Ok(Decoded { image, icc })
 }
 
-fn is_animated(path: &Path, format: Format) -> Result<bool, ConvertError> {
+pub(crate) fn is_animated(path: &Path, format: Format) -> Result<bool, ConvertError> {
     let file = BufReader::new(File::open(path)?);
     match format {
         Format::Webp => Ok(WebPDecoder::new(file)
@@ -296,5 +300,8 @@ pub(crate) fn verify(
 ) -> Result<(), ConvertError> {
     decode(path, format, cancel)
         .map(|_| ())
-        .map_err(|e| ConvertError::new(ErrorCode::OutputInvalid, e.message))
+        .map_err(|e| match e.code {
+            ErrorCode::Cancelled => e,
+            _ => ConvertError::new(ErrorCode::OutputInvalid, e.message),
+        })
 }

@@ -13,6 +13,7 @@ import {
   commonTargets,
   isActive,
   isPackJob,
+  mergeTargets,
   requestKey,
   targetOf,
 } from "./jobs";
@@ -22,7 +23,7 @@ import { Android } from "./platform";
 import { button, column, field, muted, panel, primary } from "./ui";
 import type { Run } from "./useQueue";
 
-const KIND_ORDER: Kind[] = ["image", "video", "audio", "data", "text", "archive"];
+const KIND_ORDER: Kind[] = ["image", "document", "video", "audio", "data", "text", "archive"];
 
 interface Props {
   jobs: Job[];
@@ -53,7 +54,9 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
   const kinds = KIND_ORDER.map(
     (kind) => [kind, [...new Set(routes.map((r) => r.input))].filter((f) => kindOf(f) === kind)] as const,
   ).filter(([, formats]) => formats.length > 0);
-  const archives = routes.filter((r) => r.operation === "pack").map((r) => r.output);
+  const merges = mergeTargets(packable, routes.filter((r) => r.operation === "pack").map((r) => r.output));
+  // PDF bisa hilang dari pilihan setelah file selain gambar ditambahkan.
+  const merge: Format = merges.includes(archive) ? archive : "zip";
 
   // Identitasnya harus tetap, supaya JobRow yang tidak berubah dilewati.
   const setTarget = useCallback((id: number, target: Format) => setChosen((now) => ({ ...now, [id]: target })), []);
@@ -194,17 +197,17 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
                 <button
                   type="button"
                   className={button}
-                  onClick={() => run(packJobs(packable.map((j) => j.id), archive))}
+                  onClick={() => run(packJobs(packable.map((j) => j.id), merge))}
                 >
                   {t.merge}
                 </button>
                 <select
                   className={field}
                   aria-label={t.mergeAs}
-                  value={archive}
+                  value={merge}
                   onChange={(e) => setArchive(e.target.value as Format)}
                 >
-                  {archives.map((f) => (
+                  {merges.map((f) => (
                     <option key={f} value={f}>
                       {targetLabel(t, f)}
                     </option>

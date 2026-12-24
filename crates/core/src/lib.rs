@@ -8,11 +8,13 @@ mod error;
 mod format;
 mod lang;
 mod media;
+mod pdf;
 mod picture;
 mod queue;
 mod registry;
 mod store;
 mod text;
+mod worker;
 
 pub use cancel::CancelToken;
 pub use convert::{Outcome, PackRequest, Request, convert, pack};
@@ -23,6 +25,7 @@ pub use media::{MediaEngine, VideoQuality};
 pub use queue::{Job, JobState, Queue, Snapshot};
 pub use registry::{Engine, Operation, Options, Route, find_route, routes};
 pub use store::{HistoryItem, Pattern, Preset, Settings, Store, Template, Theme};
+pub use worker::enable_pdf_worker;
 
 #[cfg(test)]
 mod bindings;

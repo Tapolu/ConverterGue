@@ -5,6 +5,11 @@ Pemeriksaan teknis, bukan pendapat hukum. Dari `cargo metadata` target macOS arm
 
 - MPL-2.0 (5 crate): boleh dipakai, tapi source crate itu harus tetap tersedia bagi penerima binary.
 - Unicode-3.0, BSD-3-Clause, Zlib: notice harus disertakan.
+- PDF (hayro, krilla, rustybuzz): MIT dan/atau Apache-2.0, ditambah BSD-2-Clause dan lisensi permisif lain di
+  dependency-nya.
+- Font dan data yang ikut di binary: Noto Sans Regular (OFL-1.1, `crates/core/assets/`), font pengganti Foxit
+  (BSD-3-Clause) dan CMap Adobe (BSD-3-Clause) dari hayro, profil ICC (CC0-1.0). Teksnya ada di bagian "Font dan data
+  di dalam binary". OFL melarang font-nya dijual sendirian; dibawa di dalam app diperbolehkan.
 - `base64` (MIT atau Apache-2.0) dipakai langsung oleh core untuk gambar latar.
 - SQLite (lewat `rusqlite`, ikut di binary) berstatus public domain.
 - Tidak ditemukan GPL, LGPL, atau crate tanpa lisensi di kedua target.

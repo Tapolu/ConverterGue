@@ -344,6 +344,8 @@ fn reveal(output: Option<PathBuf>) -> Result<(), ConvertError> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // PDF dibaca di proses anak: program ini sendiri, yang berhenti di sini sebelum jendela dibuat.
+    convertergue_core::enable_pdf_worker();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {

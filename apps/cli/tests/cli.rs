@@ -121,3 +121,86 @@ fn media_needs_an_approved_engine() {
         (1, &Value::from("ENGINE_MISSING"))
     );
 }
+
+#[test]
+fn images_combine_into_a_pdf_and_pages_come_back_out() {
+    let dir = tempfile::TempDir::new().unwrap();
+    for name in ["a.png", "b.png"] {
+        image::RgbImage::new(30, 20)
+            .save(dir.path().join(name))
+            .unwrap();
+    }
+    let out = cli(
+        dir.path(),
+        &["pack", "a.png", "b.png", "--to", "pdf", "--name", "dua"],
+    );
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let out = cli(
+        dir.path(),
+        &["convert", "dua.pdf", "--to", "png", "--dpi", "36", "--json"],
+    );
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["results"][0]["result"]["to"], "png");
+    assert_eq!(
+        std::fs::read_dir(dir.path().join("dua")).unwrap().count(),
+        2
+    );
+    let bad = cli(
+        dir.path(),
+        &["convert", "a.png", "--to", "pdf", "--dpi", "90"],
+    );
+    assert_eq!(bad.status.code(), Some(1));
+}
+
+/// Gambar 100000x100000 di dalam PDF membuat parser meminta puluhan GB.
+/// Proses anak yang berhenti, bukan CLI-nya.
+#[test]
+fn a_hostile_pdf_fails_that_file_only() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let content = "q 200 0 0 200 0 0 cm /Im1 Do Q";
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_owned(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R \
+         /Resources << /XObject << /Im1 5 0 R >> >> >>"
+            .to_owned(),
+        format!(
+            "<< /Length {} >>\nstream\n{content}\nendstream",
+            content.len()
+        ),
+        "<< /Type /XObject /Subtype /Image /Width 100000 /Height 100000 /ColorSpace /DeviceGray \
+         /BitsPerComponent 1 /Length 3 >>\nstream\nabc\nendstream"
+            .to_owned(),
+    ];
+    let mut pdf = b"%PDF-1.7\n".to_vec();
+    let mut offsets = Vec::new();
+    for (index, object) in objects.iter().enumerate() {
+        offsets.push(pdf.len());
+        pdf.extend(format!("{} 0 obj\n{object}\nendobj\n", index + 1).into_bytes());
+    }
+    let table = pdf.len();
+    pdf.extend(b"xref\n0 6\n0000000000 65535 f \n");
+    for offset in offsets {
+        pdf.extend(format!("{offset:010} 00000 n \n").into_bytes());
+    }
+    pdf.extend(
+        format!("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{table}\n%%EOF").into_bytes(),
+    );
+    std::fs::write(dir.path().join("jahat.pdf"), pdf).unwrap();
+
+    let out = cli(
+        dir.path(),
+        &["--json", "convert", "jahat.pdf", "--to", "png"],
+    );
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(1), "{v}");
+    assert_eq!(v["results"][0]["error"]["code"], "LIMIT_EXCEEDED", "{v}");
+    // Tidak ada folder atau file sementara yang tertinggal.
+    let left: Vec<_> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .filter(|n| n != "data")
+        .collect();
+    assert_eq!(left, ["jahat.pdf"]);
+}
