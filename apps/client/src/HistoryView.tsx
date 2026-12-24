@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { HistoryItem, JobState } from "./bindings";
 import { ErrorHelp } from "./ErrorHelp";
 import { useT } from "./i18n";
+import { Android } from "./platform";
 import { Icon, Logo } from "./icons";
 import { clearHistory, getHistory, revealHistory } from "./ipc";
 import { formatBytes } from "./jobs";
@@ -12,6 +13,7 @@ const FILTERS: JobState[] = ["completed", "failed", "cancelled"];
 
 export function HistoryView({ enabled, run }: { enabled: boolean; run: Run }) {
   const t = useT();
+  const android = useContext(Android);
   const [items, setItems] = useState<HistoryItem[]>();
   const [filter, setFilter] = useState<JobState | "all">("all");
   const [confirming, setConfirming] = useState(false);
@@ -106,14 +108,16 @@ export function HistoryView({ enabled, run }: { enabled: boolean; run: Run }) {
                     {item.outputName}
                     {item.outputBytes !== null && `, ${formatBytes(item.outputBytes, t.locale)}`}
                   </span>
-                  <button
-                    type="button"
-                    className={link}
-                    aria-label={t.revealLabel(item.outputName)}
-                    onClick={() => run(revealHistory(item.id))}
-                  >
-                    {t.reveal}
-                  </button>
+                  {!android && (
+                    <button
+                      type="button"
+                      className={link}
+                      aria-label={t.revealLabel(item.outputName)}
+                      onClick={() => run(revealHistory(item.id))}
+                    >
+                      {t.reveal}
+                    </button>
+                  )}
                 </>
               )}
             </p>

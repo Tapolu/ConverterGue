@@ -11,6 +11,11 @@ Terakhir diperbarui: 24 Desember 2026, setelah draft release v0.1.0.
 - `.dmg` dari build itu: utuh, tanda tangan ad-hoc valid, lisensi ikut di dalamnya. Belum dipasang dan dicoba tangan.
 - `.exe` belum pernah dipasang atau dijalankan di Windows.
 
+## Android
+
+`.apk` debug mengonversi gambar, data, teks, GZ, dan arsip gabungan di emulator; di HP asli baru dicoba sebentar. Rincian dan
+batasannya di [ANDROID.md](ANDROID.md).
+
 ## Terverifikasi (macOS 27, Apple M6)
 
 - 76 rute (`pnpm cli formats`): 36 bawaan, dan 40 audio/video yang butuh FFmpeg. Semua punya tes dengan file nyata.

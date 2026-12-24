@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Tata letak HP. Dipilih dari platform, bukan lebar, jadi jendela desktop yang sempit tidak berubah. */
+@custom-variant phone (&:where([data-platform="android"] *));
+
 /* Warna dipilih per peran, jadi komponen tidak perlu tahu tema yang aktif. */
 :root {
   color-scheme: light;

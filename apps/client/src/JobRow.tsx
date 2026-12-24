@@ -1,10 +1,11 @@
-import { memo } from "react";
+import { memo, useContext } from "react";
 import type { Format, Job } from "./bindings";
 import { ErrorHelp } from "./ErrorHelp";
 import { formatLabel, targetLabel, useT } from "./i18n";
 import { Icon, KindIcon, kindOf } from "./icons";
 import { formatBytes, isActive } from "./jobs";
-import { field, iconButton, link } from "./ui";
+import { Android } from "./platform";
+import { button, field, iconButton, link } from "./ui";
 
 interface Props {
   job: Job;
@@ -12,12 +13,15 @@ interface Props {
   onTarget: (id: number, target: Format) => void;
   onCancel: (id: number) => void;
   onRemove: (id: number) => void;
+  /** Di Android tombol ini menyimpan hasil. */
   onReveal: (id: number) => void;
+  saved: boolean;
 }
 
 /** Satu file dibaca dari kiri ke kanan: nama, format asal, panah, format tujuan. */
-export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal }: Props) {
+export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, onRemove, onReveal, saved }: Props) {
   const t = useT();
+  const android = useContext(Android);
   const active = isActive(job);
   const bad = job.state === "failed" || job.state === "unsupported";
   const done = job.state === "completed";
@@ -27,8 +31,8 @@ export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, on
 
   return (
     // Baris di luar layar tidak dihitung tata letaknya. -mx-1 px-1 memberi ruang untuk garis fokus.
-    <li className="-mx-3 px-3 py-1 [contain-intrinsic-size:auto_5.25rem] [content-visibility:auto]">
-      <div className="card grid grid-cols-[2.25rem_minmax(0,1fr)_auto_2rem] items-center gap-x-3 rounded-lg px-3 py-2.5">
+    <li className="-mx-3 px-3 py-1 [contain-intrinsic-size:auto_5.25rem] [content-visibility:auto] phone:[contain-intrinsic-size:auto_10rem]">
+      <div className="card grid grid-cols-[2.25rem_minmax(0,1fr)_auto_2rem] items-center gap-x-3 rounded-lg px-3 py-2.5 phone:grid-cols-[2.25rem_minmax(0,1fr)_3rem] phone:gap-y-2">
       <span className="grid size-9 place-items-center rounded-lg bg-wash text-accent">
         <KindIcon kind={input && kindOf(input)} />
       </span>
@@ -36,7 +40,7 @@ export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, on
         {job.name}
       </p>
 
-      <div className="flex items-center gap-2.5 text-sm">
+      <div className="flex items-center gap-2.5 text-sm phone:col-span-3 phone:row-start-2">
         {input && <span className="text-soft">{formatLabel(t, input)}</span>}
         {job.routes.length > 0 && (
           <>
@@ -44,7 +48,7 @@ export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, on
               <Icon name="arrow" />
             </span>
             <select
-              className={`${field} w-32 ${shown ? "font-medium" : ""}`}
+              className={`${field} w-32 phone:min-w-0 phone:flex-1 ${shown ? "font-medium" : ""}`}
               aria-label={t.targetFor(job.name)}
               value={shown ?? ""}
               disabled={active}
@@ -65,7 +69,7 @@ export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, on
 
       <button
         type="button"
-        className={iconButton}
+        className={`${iconButton} phone:col-start-3 phone:row-start-1`}
         aria-label={active ? t.cancelJobLabel(job.name) : t.removeLabel(job.name)}
         title={active ? t.cancelJob : t.remove}
         disabled={job.state === "cancelling"}
@@ -74,7 +78,7 @@ export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, on
         <Icon name="close" />
       </button>
 
-      <div className="col-span-2 col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft">
+      <div className="col-span-2 col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft phone:col-span-3 phone:col-start-1">
         {job.state !== "ready" && (
           <span
             className={`flex items-center gap-1 font-medium ${bad ? "text-danger" : done ? "text-accent" : "text-ink"}`}
@@ -97,23 +101,26 @@ export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, on
         )}
         {job.error && (
           <>
-            <span className="text-ink">{job.error.message}</span>
+            <span className="text-ink">
+              {android && job.error.code === "ENGINE_MISSING" ? t.android.noMedia : job.error.message}
+            </span>
             <ErrorHelp code={job.error.code} />
           </>
         )}
         {done && job.outputBytes !== null && (
           <>
-            <span className="min-w-0 truncate">
+            <span className="min-w-0 truncate phone:basis-full">
               {job.outputName}, {formatBytes(job.outputBytes, t.locale)}
             </span>
             <button
               type="button"
-              className={link}
-              aria-label={t.revealLabel(job.outputName ?? "")}
+              className={android ? `${button} w-full font-semibold text-accent` : link}
+              aria-label={(android ? t.android.saveLabel : t.revealLabel)(job.outputName ?? "")}
               onClick={() => onReveal(job.id)}
             >
-              {t.reveal}
+              {android ? t.save : t.reveal}
             </button>
+            {saved && <span role="status">{t.android.saved}</span>}
           </>
         )}
         {job.state === "ready" && job.detection && input !== "folder" && (
@@ -121,6 +128,7 @@ export const JobRow = memo(function JobRow({ job, target, onTarget, onCancel, on
         )}
         {job.detection && !job.detection.extensionMatches && <span>{t.mismatch}</span>}
         {job.state === "ready" && note && <span>{note}</span>}
+        {android && job.state === "ready" && job.routes.length === 0 && <span>{t.android.noRoute}</span>}
         {job.warnings.map((w) => (
           <span key={w} className="basis-full">
             {t.note} {w}

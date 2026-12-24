@@ -29,14 +29,14 @@ export function AppearanceSettings({ info, set, run, reload }: Props) {
     if (dragged !== undefined) set({ surfaceOpacity: dragged });
     setDragged(undefined);
   };
-  const row = "flex items-center justify-between gap-3 text-sm";
+  const row = "flex items-center justify-between gap-3 text-sm phone:flex-col phone:items-stretch phone:gap-1";
 
   return (
     <section className="space-y-4">
       <h2 className={heading}>{t.appearance.title}</h2>
       <label className={row}>
         <span>{t.settings.theme}</span>
-        <select className={`${field} w-48`} value={settings.theme} onChange={(e) => set({ theme: e.target.value as Theme })}>
+        <select className={`${field} w-48 phone:w-full`} value={settings.theme} onChange={(e) => set({ theme: e.target.value as Theme })}>
           {THEMES.map((theme) => (
             <option key={theme} value={theme}>
               {t.settings.themes[theme]}
@@ -91,23 +91,25 @@ export function AppearanceSettings({ info, set, run, reload }: Props) {
         </div>
       </fieldset>
 
-      <div className={row}>
-        <span>{t.appearance.image}</span>
-        <span className="flex gap-2">
-          <button type="button" className={button} onClick={() => run(pickBackground().then(reload))}>
-            {t.appearance.pick}
-          </button>
-          {backgroundImage && (
-            <button type="button" className={button} onClick={() => run(removeBackground().then(reload))}>
-              {t.appearance.removeImage}
+      {info.platform !== "android" && (
+        <div className={row}>
+          <span>{t.appearance.image}</span>
+          <span className="flex gap-2">
+            <button type="button" className={button} onClick={() => run(pickBackground().then(reload))}>
+              {t.appearance.pick}
             </button>
-          )}
-        </span>
-      </div>
+            {backgroundImage && (
+              <button type="button" className={button} onClick={() => run(removeBackground().then(reload))}>
+                {t.appearance.removeImage}
+              </button>
+            )}
+          </span>
+        </div>
+      )}
 
       <label className={row}>
           <span>{t.appearance.opacity}</span>
-          <span className="flex w-48 items-center gap-2">
+          <span className="flex w-48 items-center gap-2 phone:w-full">
             <input
               type="range"
               min={MIN_OPACITY}

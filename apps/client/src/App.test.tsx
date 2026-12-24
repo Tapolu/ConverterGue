@@ -21,20 +21,21 @@ const snap = (revision: number, jobs: Job[]): Snapshot => ({ revision, outputDir
 
 window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never;
 
-function setup(initial: Snapshot, presets: Preset[] = [], history: HistoryItem[] = [], over: Partial<Settings> = {}) {
+function setup(initial: Snapshot, presets: Preset[] = [], history: HistoryItem[] = [], over: Partial<Settings> = {}, platform = "macos") {
   const calls = vi.fn();
   let media = { path: null as string | null, version: null as string | null, license: "GPL", found: "/opt/ffmpeg", error: null };
   let settings: Settings = { lang: "id", theme: "system", historyDays: 30, template: "sage", pattern: "dots", onboarded: true, surfaceOpacity: 50, ...over };
   mockIPC(
     (cmd, args) => {
       if (cmd === "snapshot") return initial;
-      if (cmd === "app_info") return { version: "0", platform: "macos", routes: [route("png", "jpeg")], settings, storageError: null, backgroundImage: null };
+      if (cmd === "app_info") return { version: "0", platform, routes: [route("png", "jpeg")], settings, storageError: null, backgroundImage: null };
       if (cmd === "presets") return presets;
       if (cmd === "history") return history;
       if (cmd === "media_status") return media;
       if (cmd === "use_found_media") media = { ...media, path: "/opt/ffmpeg", version: "9.1" };
       if (cmd === "save_settings") settings = (args as { settings: Settings }).settings;
       calls(cmd, args);
+      if (cmd === "save_output") return true;
       if (cmd === "reveal_output") throw { code: "NOT_FOUND", message: "file hasil sudah dihapus" };
     },
     { shouldMockEvents: true },
@@ -193,4 +194,29 @@ test("error FFmpeg punya alasan dan link ke pengaturan", async () => {
   expect(screen.getByText(/punya encoder/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Buka pengaturan FFmpeg" }));
   expect(await screen.findByRole("heading", { name: "Audio dan video" })).toBeTruthy();
+});
+
+test("di Android hasil disimpan lewat tombol, tanpa folder atau FFmpeg", async () => {
+  const done = job({ state: "completed", target: "jpeg", outputName: "a.jpg", outputBytes: 10 });
+  const calls = setup(snap(1, [done]), [], [], { onboarded: false }, "android");
+  fireEvent.click(await screen.findByRole("button", { name: "Simpan a.jpg" }));
+  expect(calls).toHaveBeenCalledWith("save_output", { id: 1 });
+  await screen.findByText("Tersimpan");
+  expect(screen.queryByRole("button", { name: "Tambah folder" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Ganti" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Pengaturan" }));
+  expect(screen.queryByRole("button", { name: "Pakai gambar sendiri" })).toBeNull();
+  expect(screen.queryByText("Audio dan video")).toBeNull();
+});
+
+test("di Android error audio tidak menyuruh memasang FFmpeg", async () => {
+  const lagu = job({
+    state: "unsupported",
+    routes: [],
+    error: { code: "ENGINE_MISSING", message: "aktifkan FFmpeg di Pengaturan" },
+  });
+  setup(snap(1, [lagu]), [], [], {}, "android");
+  await screen.findByText("Audio dan video belum bisa dikonversi di Android.");
+  expect(screen.queryByText("aktifkan FFmpeg di Pengaturan")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Buka pengaturan FFmpeg" })).toBeNull();
 });

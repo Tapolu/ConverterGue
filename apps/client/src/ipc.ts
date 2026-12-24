@@ -51,6 +51,7 @@ export const startJobs = (requests: StartRequest[]) => invoke<void>("start_jobs"
 export const packJobs = (ids: number[], target: Format) => invoke<void>("pack_jobs", { ids, target });
 export const cancelJobs = (ids: number[]) => invoke<void>("cancel_jobs", { ids });
 export const removeJobs = (ids: number[]) => invoke<void>("remove_jobs", { ids });
+export const saveOutput = (id: number) => invoke<boolean>("save_output", { id });
 export const revealOutput = (id: number) => invoke<void>("reveal_output", { id });
 
 export const onSnapshot = (handle: (s: Snapshot) => void) =>

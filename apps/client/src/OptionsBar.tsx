@@ -18,19 +18,19 @@ interface Props {
 const QUALITIES: VideoQuality[] = ["small", "medium", "high"];
 const BITRATES = [96, 128, 192, 256, 320];
 
-const label = "flex items-center gap-2 text-sm";
+const label = "flex items-center gap-2 text-sm phone:justify-between";
 
 function Side({ text, value, onChange }: { text: string; value: number | undefined; onChange: (n?: number) => void }) {
   const t = useT();
   return (
-    <label className={label}>
+    <label className={`${label} phone:flex-col phone:items-stretch phone:gap-1`}>
       {text}
       <input
         type="number"
         min={1}
         step={1}
         placeholder={t.pixels}
-        className={`${textField} w-20`}
+        className={`${textField} w-20 phone:w-full`}
         value={value ?? ""}
         onChange={(e) => {
           const n = Math.trunc(e.target.valueAsNumber);
@@ -64,7 +64,7 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 phone:flex-col phone:items-stretch phone:gap-y-3">
       {picked.some((p) => p.target === "jpeg") && (
         <label className={label}>
           {t.quality}
@@ -72,7 +72,7 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
             type="range"
             min={1}
             max={100}
-            className="accent-accent"
+            className="accent-accent phone:h-8 phone:min-w-0 phone:flex-1"
             value={draft.quality}
             onChange={(e) => set({ quality: e.target.valueAsNumber })}
           />
@@ -114,7 +114,7 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
         </label>
       )}
       {picked.some((p) => isImage(p.target) || isVideo(p.target)) && (
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <div className="flex flex-wrap gap-x-5 gap-y-2 phone:grid phone:grid-cols-2 phone:gap-x-3">
           <Side text={t.maxWidth} value={draft.width} onChange={(width) => set({ width })} />
           <Side text={t.maxHeight} value={draft.height} onChange={(height) => set({ height })} />
         </div>
@@ -147,14 +147,14 @@ export function OptionsBar({ jobs, chosen, draft, onDraft, run, reload }: Props)
           </button>
         ) : (
           <form
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 phone:flex-wrap phone:*:flex-1"
             onSubmit={(e) => {
               e.preventDefault();
               save();
             }}
           >
             <input
-              className={`${textField} w-40`}
+              className={`${textField} w-40 phone:basis-full`}
               aria-label={t.presetName}
               placeholder={t.presetName}
               maxLength={60}

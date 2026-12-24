@@ -21,7 +21,7 @@ export function SettingsView({ info, presets, run, reload, focusMedia }: Props &
   const { settings } = info;
   const set = (change: Partial<Settings>) => run(saveSettings({ ...settings, ...change }).then(reload));
   const days = DAYS.includes(settings.historyDays) ? DAYS : [...DAYS, settings.historyDays];
-  const row = "flex items-center justify-between gap-3 text-sm";
+  const row = "flex items-center justify-between gap-3 text-sm phone:flex-col phone:items-stretch phone:gap-1";
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
@@ -34,7 +34,7 @@ export function SettingsView({ info, presets, run, reload, focusMedia }: Props &
       <div className="space-y-3">
         <label className={row}>
           <span>{t.settings.language}</span>
-          <select className={`${field} w-48`} value={settings.lang} onChange={(e) => set({ lang: e.target.value as Lang })}>
+          <select className={`${field} w-48 phone:w-full`} value={settings.lang} onChange={(e) => set({ lang: e.target.value as Lang })}>
             <option value="id">Bahasa Indonesia</option>
             <option value="en">English</option>
           </select>
@@ -42,7 +42,7 @@ export function SettingsView({ info, presets, run, reload, focusMedia }: Props &
         <label className={row}>
           <span>{t.settings.keep}</span>
           <select
-            className={`${field} w-48`}
+            className={`${field} w-48 phone:w-full`}
             aria-describedby="keep-help"
             value={settings.historyDays}
             onChange={(e) => set({ historyDays: Number(e.target.value) })}
@@ -61,7 +61,7 @@ export function SettingsView({ info, presets, run, reload, focusMedia }: Props &
 
       <AppearanceSettings info={info} set={set} run={run} reload={reload} />
 
-      <MediaSettings run={run} platform={info.platform} focus={focusMedia} />
+      {info.platform !== "android" && <MediaSettings run={run} platform={info.platform} focus={focusMedia} />}
 
       <section>
         <h2 className={heading}>{t.settings.presets}</h2>
@@ -93,9 +93,11 @@ export function SettingsView({ info, presets, run, reload, focusMedia }: Props &
           <Logo className="size-12" />
           <p className={muted}>{t.settings.version(info.version)}</p>
         </div>
-        <button type="button" className={`${button} mt-2`} onClick={() => set({ onboarded: false })}>
-          {t.welcome.again}
-        </button>
+        {info.platform !== "android" && (
+          <button type="button" className={`${button} mt-2`} onClick={() => set({ onboarded: false })}>
+            {t.welcome.again}
+          </button>
+        )}
       </section>
       </div>
     </main>
