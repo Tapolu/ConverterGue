@@ -1,6 +1,6 @@
 # Android
 
-Status: `.apk` debug terbangun dan dicoba di emulator (Android 37.2, arm64), 24 Desember 2026. Konversi gambar, data,
+Status: `.apk` debug dan release terbangun dan dicoba di emulator (Android 37.2, arm64), 24 Desember 2026. Konversi gambar, data,
 teks, GZ, dan gabung arsip jalan. Di HP asli baru dicoba sebentar, jadi Android belum boleh disebut "verified".
 
 Cara pakai: Pilih file, pilih tujuan, Konversi, lalu tekan **Simpan** pada tiap hasil. Yang belum disimpan hilang saat
@@ -102,12 +102,35 @@ diganti Android CLI, yang menampilkan syaratnya lalu **langsung mengunduh tanpa 
 perintah pasang berarti menerima [syaratnya](https://developer.android.com/studio/terms). CLI itu juga mengumpulkan
 data pemakaian (matikan dengan `--no-metrics`) dan menaruh sekitar 260 MB di `~/.android`.
 
-## Ditunda sampai setelah M7
+## Tampilan HP
 
-Dilaporkan pemilik dari HP asli, 24 Desember 2026. Penyebabnya belum diperiksa.
+Keluhan pemilik dari HP asli (24 Desember 2026), dikerjakan dan dicek di emulator. Belum dicek di HP asli.
 
-- Saat digulung ke bawah, panel terlihat tembus dan kurang pas dengan layar.
-- Animasi saat disentuh dan digulung masih terasa datar.
+- Panel terlihat tembus: bawaan `surfaceOpacity` 50% berlaku juga tanpa gambar latar. Di Android panel sekarang selalu
+  pekat dan slidernya disembunyikan.
+- Animasi datar: tombol mengecil saat disentuh, halaman naik saat dibuka, dan kartu membesar saat digulung masuk. Mati
+  kalau sistem meminta gerak dikurangi. Rasa geraknya perlu dinilai di HP; tangkapan layar tidak menunjukkannya.
+
+## Build release
+
+```sh
+scripts/android-release.sh /path/ke/keystore.jks
+```
+
+Skrip membangun `.apk` release (±21 MB, arm64), lalu `apksigner` meminta kata sandi keystore. Hasilnya
+`ConverterGue-release.apk`. Keystore dibuat sekali oleh pemilik, disimpan di luar repo, dan harus dicadangkan: pembaruan
+app hanya bisa dipasang kalau ditandatangani kunci yang sama.
+
+```sh
+$JAVA_HOME/bin/keytool -genkeypair -v -keystore /Volumes/KYO/Developer/android-home/convertergue-release.jks -alias convertergue -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Lint rilis Gradle dimatikan karena butuh library tambahan dari internet.
+
+Manifest release membuang izin `INTERNET` ([AndroidManifest.release.xml](../apps/client/src-tauri/android/AndroidManifest.release.xml),
+disalin oleh `build.rs`) dan mematikan cadangan otomatis (`allowBackup="false"`), supaya riwayat tidak ikut ke cloud. Skrip
+rilis gagal kalau `.apk` hasilnya masih meminta izin jaringan. Build debug tetap memintanya untuk dev server. Di emulator, `.apk` release tanpa izin itu
+berhasil memilih file, PDF ke TXT, PNG ke PDF, dan menyimpan hasil.
 
 ## Yang tidak jalan di Android
 
@@ -122,8 +145,6 @@ Dilaporkan pemilik dari HP asli, 24 Desember 2026. Penyebabnya belum diperiksa.
 
 ## Sebelum `.apk` dibagikan ke orang lain
 
-- Manifest bawaan template meminta izin `INTERNET` dan `ACCESS_LOCAL_NETWORK`. Untuk app offline ini perlu dibuang
-  atau dijelaskan.
-- `THIRD_PARTY_NOTICES.md` baru mencakup macOS dan Windows, belum AndroidX, Kotlin, dan crate khusus Android.
-- Build release dan keystore belum ada.
-- Belum ada review kode terpisah untuk bagian Android.
+- Keystore belum dibuat (lihat "Build release").
+- PDF tidak dibaca di proses terpisah, jadi file PDF jahat bisa menghabiskan memori app.
+- HEIC belum didukung.

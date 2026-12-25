@@ -241,6 +241,10 @@ test("gabungan PDF hanya ditawarkan kalau isinya gambar", () => {
   const targets: Format[] = ["zip", "pdf"];
   expect(mergeTargets([job({}), job({ id: 2 })], targets)).toEqual(["zip", "pdf"]);
   expect(mergeTargets([job({}), pdf], targets)).toEqual(["zip"]);
+
+  const heic = { format: "heic" as const, bytes: 2000, extensionMatches: true };
+  expect(mergeTargets([job({}), job({ id: 2, detection: heic, routes: [route("heic", "pdf")] })], targets)).toContain("pdf");
+  expect(mergeTargets([job({}), job({ id: 2, detection: heic, routes: [] })], targets)).toEqual(["zip"]);
 });
 
 test("preset tidak ditawarkan kalau halaman PDF dan gambar punya opsi berbeda", async () => {

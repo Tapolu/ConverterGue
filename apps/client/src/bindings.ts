@@ -1,6 +1,6 @@
 // Dibuat otomatis oleh `pnpm bindings`. Jangan diedit.
 
-export type Format = "png" | "jpeg" | "webp" | "bmp" | "pdf" | "json" | "csv" | "toml" | "yaml" | "txt" | "md" | "html" | "zip" | "tar" | "tar.gz" | "gz" | "mp3" | "wav" | "flac" | "ogg" | "m4a" | "mp4" | "mov" | "webm" | "mkv" | "folder";
+export type Format = "png" | "jpeg" | "webp" | "bmp" | "heic" | "pdf" | "json" | "csv" | "toml" | "yaml" | "txt" | "md" | "html" | "zip" | "tar" | "tar.gz" | "gz" | "mp3" | "wav" | "flac" | "ogg" | "m4a" | "mp4" | "mov" | "webm" | "mkv" | "folder";
 
 export type ErrorCode = "UNSUPPORTED_FORMAT" | "UNSUPPORTED_STRUCTURE" | "FORMAT_MISMATCH" | "INVALID_OPTIONS" | "PERMISSION_DENIED" | "NOT_FOUND" | "OUTPUT_EXISTS" | "INSUFFICIENT_DISK" | "LIMIT_EXCEEDED" | "CORRUPT_INPUT" | "OUTPUT_INVALID" | "ENGINE_MISSING" | "CANCELLED" | "INTERNAL_ERROR";
 
@@ -16,7 +16,7 @@ bytes: number,
  */
 extensionMatches: boolean, };
 
-export type Engine = "native-image" | "native-data" | "native-text" | "native-archive" | "native-pdf" | "ffmpeg";
+export type Engine = "native-image" | "native-data" | "native-text" | "native-archive" | "native-pdf" | "system-image" | "ffmpeg";
 
 export type Operation = "convert" | "extract" | "pack" | "pages";
 

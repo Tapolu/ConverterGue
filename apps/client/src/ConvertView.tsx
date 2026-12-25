@@ -171,7 +171,7 @@ export function ConvertView({ jobs, outputDir, routes, presets, dragging, run, r
               )}
               <button
                 type="button"
-                className={`${button} ml-auto`}
+                className={`${button} ml-auto phone:ml-0 phone:odd:col-span-2`}
                 disabled={active.length === jobs.length}
                 onClick={() => run(removeJobs(jobs.map((j) => j.id)))}
               >

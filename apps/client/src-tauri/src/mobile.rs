@@ -3,7 +3,10 @@
 use std::{
     fs, io,
     path::PathBuf,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        Mutex, PoisonError, TryLockError,
+        atomic::{AtomicU64, Ordering},
+    },
 };
 
 use convertergue_core::{ConvertError, ErrorCode, Lang, Queue, lang};
@@ -12,6 +15,9 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 use tauri_plugin_fs::{FsExt, OpenOptions};
 
 use crate::{internal, transfer};
+
+/// Dipegang selama file disalin, supaya salinan yang belum masuk daftar tidak ikut dibuang.
+static IMPORTING: Mutex<()> = Mutex::new(());
 
 fn error(code: ErrorCode, id: &str, en: &str) -> ConvertError {
     ConvertError::new(
@@ -70,13 +76,9 @@ fn import(app: &AppHandle, file: FilePath) -> Result<PathBuf, ConvertError> {
 pub fn pick_files(app: &AppHandle) -> Result<(), ConvertError> {
     let mut paths = Vec::new();
     let mut result = Ok(());
-    for file in app
-        .dialog()
-        .file()
-        .blocking_pick_files()
-        .into_iter()
-        .flatten()
-    {
+    let files = app.dialog().file().blocking_pick_files();
+    let _importing = IMPORTING.lock().unwrap_or_else(PoisonError::into_inner);
+    for file in files.into_iter().flatten() {
         match import(app, file) {
             Ok(path) => paths.push(path),
             Err(e) => result = result.and(Err(e)),
@@ -102,7 +104,7 @@ pub fn save_output(app: &AppHandle, id: u64) -> Result<bool, ConvertError> {
     // Ekstensi yang tidak pasti dikenal Android dikirim sebagai jenis umum.
     let kind = match source.extension().and_then(|e| e.to_str()) {
         Some(e @ ("png" | "jpg" | "webp" | "bmp" | "json" | "csv" | "txt" | "md" | "html")) => e,
-        Some(e @ ("zip" | "tar" | "gz")) => e,
+        Some(e @ ("zip" | "tar" | "gz" | "pdf")) => e,
         _ => "application/octet-stream",
     };
     let dialog = app
@@ -138,6 +140,12 @@ pub fn save_output(app: &AppHandle, id: u64) -> Result<bool, ConvertError> {
 
 /// Salinan hanya dibuang saat daftar kosong, karena pekerjaan gabungan memakai file yang sama.
 pub fn discard_if_empty(app: &AppHandle) -> Result<(), ConvertError> {
+    let _idle = match IMPORTING.try_lock() {
+        Ok(guard) => guard,
+        Err(TryLockError::Poisoned(e)) => e.into_inner(),
+        // Sisa salinannya dibuang saat daftar dikosongkan lagi atau app dibuka.
+        Err(TryLockError::WouldBlock) => return Ok(()),
+    };
     if app.state::<Queue>().snapshot().jobs.is_empty() {
         reset(app)?;
     }

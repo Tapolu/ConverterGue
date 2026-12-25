@@ -37,7 +37,12 @@ export const isSized = (input: Format | undefined, target: Format) =>
 
 /** Format gabungan yang cocok dengan isi daftar. PDF hanya menerima gambar dan folder. */
 export function mergeTargets(jobs: Job[], targets: Format[]): Format[] {
-  const pictures = jobs.every((j) => isImage(j.detection?.format) || j.detection?.format === "folder");
+  // HEIC hanya bisa jadi halaman kalau core menawarkan PDF untuknya (hanya di macOS).
+  const pictures = jobs.every((j) => {
+    const format = j.detection?.format;
+    if (format === "heic") return j.routes.some((r) => r.output === "pdf");
+    return isImage(format) || format === "folder";
+  });
   return targets.filter((f) => f !== "pdf" || pictures);
 }
 

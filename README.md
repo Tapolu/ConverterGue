@@ -17,7 +17,8 @@ pnpm cli pack catatan.md folder --to zip --name paket
 pnpm cli extract paket.zip
 ```
 
-Yang jalan sekarang: gambar (PNG, JPEG, WebP, BMP), data (JSON, CSV, YAML, TOML), teks (Markdown, TXT ke HTML),
+Yang jalan sekarang: gambar (PNG, JPEG, WebP, BMP; HEIC sebagai sumber, di macOS saja), PDF (dari gambar, TXT,
+dan Markdown; ke PNG, JPG, TXT), data (JSON, CSV, YAML, TOML), teks (Markdown, TXT ke HTML),
 dan arsip (ZIP, TAR, TAR.GZ, GZ). Audio dan video butuh FFmpeg yang dipasang sendiri; aktifkan dengan
 `pnpm cli engine use` atau di Pengaturan. Daftar pasangannya ada di `pnpm cli formats`.
 App desktop: `pnpm app`. Butuh Rust (via rustup), Node 26, pnpm, dan

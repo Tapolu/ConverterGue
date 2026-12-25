@@ -327,10 +327,10 @@ fn heic_is_not_video_and_wrong_programs_are_refused() {
     let dir = TempDir::new().unwrap();
     let heic = dir.path().join("a.heic");
     fs::write(&heic, b"\0\0\0\x18ftypheic\0\0\0\0mif1heic").unwrap();
-    assert_eq!(
-        detect(&heic).unwrap_err().code,
-        ErrorCode::UnsupportedFormat
-    );
+    assert_eq!(detect(&heic).unwrap().format, Format::Heic);
+    // AVIF memakai wadah yang sama dan belum didukung.
+    fs::write(&heic, b"\0\0\0\x18ftypmif1\0\0\0\0mif1avif").unwrap();
+    assert_eq!(detect(&heic).unwrap_err().code, ErrorCode::FormatMismatch);
 
     // Program pengganti di bawah hanya ada di Unix.
     if cfg!(windows) {

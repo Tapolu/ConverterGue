@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Disalin oleh build.rs ke gen/android/app/src/release/. App offline tidak butuh jaringan; template Tauri
+     memintanya untuk dev server, jadi hanya build release yang membuangnya. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" tools:node="remove" />
+    <!-- Riwayat memuat nama file, jadi tidak ikut cadangan otomatis ke cloud. -->
+    <application android:allowBackup="false" />
+</manifest>

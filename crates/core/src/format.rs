@@ -12,6 +12,8 @@ pub enum Format {
     Jpeg,
     Webp,
     Bmp,
+    /// Foto iPhone. Hanya bisa dibaca, dan hanya di macOS.
+    Heic,
     Pdf,
     Json,
     Csv,
@@ -39,11 +41,12 @@ pub enum Format {
 }
 
 impl Format {
-    pub const ALL: [Format; 26] = [
+    pub const ALL: [Format; 27] = [
         Format::Png,
         Format::Jpeg,
         Format::Webp,
         Format::Bmp,
+        Format::Heic,
         Format::Pdf,
         Format::Json,
         Format::Csv,
@@ -74,6 +77,7 @@ impl Format {
             Format::Jpeg => "jpeg",
             Format::Webp => "webp",
             Format::Bmp => "bmp",
+            Format::Heic => "heic",
             Format::Pdf => "pdf",
             Format::Json => "json",
             Format::Csv => "csv",
@@ -106,6 +110,7 @@ impl Format {
             Format::Png => &["png"],
             Format::Webp => &["webp"],
             Format::Bmp => &["bmp"],
+            Format::Heic => &["heic", "heif"],
             Format::Pdf => &["pdf"],
             Format::Json => &["json"],
             Format::Csv => &["csv"],
@@ -190,7 +195,7 @@ impl Format {
 
     /// Format yang punya tanda pengenal di isinya, jadi ekstensi saja tidak cukup.
     fn is_binary(&self) -> bool {
-        *self == Format::Pdf
+        matches!(self, Format::Pdf | Format::Heic)
             || self.is_image()
             || self.is_archive()
             || self.is_audio()
@@ -253,6 +258,19 @@ fn sniff(head: &[u8], by_ext: Option<Format>) -> Option<Format> {
     }
 }
 
+/// Isi boks `ftyp` setelah merek utama dan versinya: daftar merek yang juga dipatuhi.
+fn is_heic(head: &[u8]) -> bool {
+    let size = head
+        .first_chunk::<4>()
+        .map_or(0, |b| u32::from_be_bytes(*b) as usize);
+    let brands = head.get(16..size.min(head.len())).unwrap_or_default();
+    brands
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .any(|b| matches!(b, b"heic" | b"heix" | b"heim" | b"heis"))
+}
+
 fn sniff_media(head: &[u8], by_ext: Option<Format>) -> Option<Format> {
     if head.starts_with(b"ID3") {
         return Some(Format::Mp3);
@@ -277,8 +295,10 @@ fn sniff_media(head: &[u8], by_ext: Option<Format>) -> Option<Format> {
                 b"qt  " => Some(Format::Mov),
                 b"M4A " | b"M4B " => Some(Format::M4a),
                 // Gambar HEIC dan AVIF memakai wadah yang sama.
-                b"heic" | b"heix" | b"heim" | b"heis" | b"hevc" | b"mif1" | b"msf1" | b"avif"
-                | b"avis" => None,
+                b"heic" | b"heix" | b"heim" | b"heis" | b"hevc" | b"hevx" => Some(Format::Heic),
+                // `mif1` dipakai HEIC dan AVIF; yang membedakan daftar merek di belakangnya.
+                b"mif1" | b"msf1" => is_heic(head).then_some(Format::Heic),
+                b"avif" | b"avis" => None,
                 _ if by_ext == Some(Format::M4a) => Some(Format::M4a),
                 _ => Some(Format::Mp4),
             };

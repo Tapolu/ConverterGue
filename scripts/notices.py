@@ -3,7 +3,7 @@
 import json, pathlib, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TARGETS = ("aarch64-apple-darwin", "x86_64-pc-windows-msvc")
+TARGETS = ("aarch64-apple-darwin", "x86_64-pc-windows-msvc", "aarch64-linux-android")
 PREFIXES = ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE", "UNLICENSE")
 # Dipakai hanya kalau paketnya tidak menyertakan file lisensi sendiri.
 MIT = """Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
@@ -157,7 +157,7 @@ def main():
         "",
         "ConverterGue berlisensi Apache-2.0 (lihat `LICENSE`). Binary-nya memuat komponen berikut, masing-masing dengan",
         f"lisensinya sendiri. Dibuat oleh `scripts/notices.py`; jangan diedit tangan. Daftar ini gabungan untuk target",
-        f"{' dan '.join(TARGETS)}, jadi sebagian komponen hanya ikut di salah satunya.",
+        f"{', '.join(TARGETS)}, jadi sebagian komponen hanya ikut di sebagian target.",
         "Kalau sebuah komponen menawarkan beberapa lisensi (\"A OR B\"), pilih salah satu yang teksnya disertakan.",
         "",
         "Juga ikut di binary: pustaka standar Rust (MIT atau Apache-2.0) dan SQLite (public domain).",
@@ -196,6 +196,18 @@ def main():
         "~~~~",
         WEBVIEW2,
         "~~~~",
+        "",
+    ]
+    # Diambil dari `./gradlew app:dependencies --configuration universalReleaseRuntimeClasspath`; semua POM-nya
+    # menyatakan Apache-2.0 (listenablefuture mewarisinya dari Guava). Perbarui kalau dependency Android berubah.
+    libs = (ROOT / "scripts/android-libs.txt").read_text().split()
+    out += [
+        "## Khusus Android",
+        "",
+        "`.apk` juga memuat pustaka berikut (AndroidX, Kotlin, Material Components, dan lainnya), semuanya berlisensi",
+        "Apache-2.0 (teksnya sama dengan `LICENSE`):",
+        "",
+        *[f"- {lib}" for lib in libs],
         "",
     ]
     out += ["## Font dan data di dalam binary", ""]

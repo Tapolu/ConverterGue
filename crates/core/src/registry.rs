@@ -16,6 +16,8 @@ pub enum Engine {
     NativeText,
     NativeArchive,
     NativePdf,
+    /// Dekoder bawaan sistem operasi (saat ini `sips` di macOS).
+    SystemImage,
     /// FFmpeg milik pengguna; rutenya hanya ada kalau sudah diaktifkan.
     Ffmpeg,
 }
@@ -78,6 +80,10 @@ const fn pdf(input: Format, output: Format, lossy: bool, note: Text) -> Route {
     route(Engine::NativePdf, input, output, lossy, note)
 }
 
+const fn heic(output: Format, note: Text) -> Route {
+    route(Engine::SystemImage, Format::Heic, output, true, note)
+}
+
 const fn archive(input: Format, output: Format, note: Text) -> Route {
     route(Engine::NativeArchive, input, output, true, note)
 }
@@ -86,6 +92,14 @@ const fn media(input: Format, output: Format, lossy: bool, note: Text) -> Route 
     route(Engine::Ffmpeg, input, output, lossy, note)
 }
 
+const HEIC_TO_IMAGE: Text = Text {
+    id: "Hanya foto utama: HDR, Live Photo, dan metadata tidak ikut",
+    en: "Main photo only: HDR, Live Photo, and metadata are not kept",
+};
+const HEIC_TO_JPG: Text = Text {
+    id: "Hanya foto utama, dikompres ulang: HDR, Live Photo, dan metadata tidak ikut",
+    en: "Main photo only, recompressed: HDR, Live Photo, and metadata are not kept",
+};
 const IMAGE_TO_PDF: Text = Text {
     id: "Satu halaman mengikuti bentuk gambar; EXIF dihapus",
     en: "One page shaped like the image; EXIF removed",
@@ -216,6 +230,16 @@ const ROUTES: &[Route] = &[
     image(Bmp, Jpeg, true, TO_JPEG),
     image(Bmp, Webp, false, TO_WEBP),
     image(Bmp, Bmp, true, TO_BMP),
+    #[cfg(target_os = "macos")]
+    heic(Jpeg, HEIC_TO_JPG),
+    #[cfg(target_os = "macos")]
+    heic(Png, HEIC_TO_IMAGE),
+    #[cfg(target_os = "macos")]
+    heic(Webp, HEIC_TO_IMAGE),
+    #[cfg(target_os = "macos")]
+    heic(Bmp, HEIC_TO_IMAGE),
+    #[cfg(target_os = "macos")]
+    heic(Pdf, HEIC_TO_JPG),
     pdf(Png, Pdf, false, IMAGE_TO_PDF),
     pdf(Jpeg, Pdf, false, IMAGE_TO_PDF),
     pdf(Webp, Pdf, false, IMAGE_TO_PDF),
@@ -363,7 +387,9 @@ impl Options {
             }
         }
         if self.width.is_some() || self.height.is_some() {
-            if route.engine != Engine::NativeImage && !route.output.is_video() {
+            let resizable = matches!(route.engine, Engine::NativeImage | Engine::SystemImage)
+                && route.output.is_image();
+            if !resizable && !route.output.is_video() {
                 return invalid(tr!(
                     "ukuran hanya berlaku untuk gambar dan video",
                     "size only applies to images and video"

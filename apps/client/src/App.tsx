@@ -43,7 +43,7 @@ function Tabs({ page, onPage, className, button }: NavProps & { className: strin
 function Header({ page, onPage }: NavProps) {
   const android = useContext(Android);
   return (
-    <header className="border-b border-accent/30 bg-brand px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5">
+    <header className="border-b border-accent/30 bg-brand px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 phone:pt-[calc(env(safe-area-inset-top)+0.5rem)]">
       <div className={`${column} flex flex-wrap items-center gap-x-3 gap-y-2`}>
       <Logo className="size-8" />
       <span aria-hidden="true" className="font-semibold tracking-tight">

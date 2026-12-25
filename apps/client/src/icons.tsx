@@ -5,6 +5,7 @@ export type Kind = "image" | "document" | "video" | "audio" | "data" | "text" | 
 
 const KINDS: Record<Format, Kind> = {
   png: "image", jpeg: "image", webp: "image", bmp: "image",
+  heic: "image",
   pdf: "document",
   mp4: "video", mov: "video", webm: "video", mkv: "video",
   mp3: "audio", wav: "audio", flac: "audio", ogg: "audio", m4a: "audio",

@@ -51,4 +51,4 @@ Gambar dan teks ke PDF tetap di proses induk, karena tidak membaca PDF dari luar
 
 ## Belum dipilih
 
-HEIC, OCR, dan Office diputuskan saat gilirannya.
+HEIC diputuskan di [ADR 0007](0007-heic-lewat-macos.md). OCR dan Office diputuskan saat gilirannya.

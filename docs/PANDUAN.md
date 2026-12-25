@@ -21,6 +21,11 @@ File asal tidak pernah diubah. Kalau nama hasil sudah dipakai, app menyimpan seb
 - PDF jadi PNG atau JPG menghasilkan folder berisi satu gambar per halaman. Ketajaman bawaannya 150 DPI.
 - PDF jadi TXT hanya mengambil teks. Hasil scan belum bisa (belum ada OCR), dan PDF berpassword ditolak.
 
+## Foto iPhone (HEIC)
+
+Di macOS, HEIC bisa jadi JPG, PNG, WebP, BMP, atau PDF, termasuk digabung dengan gambar lain jadi satu PDF. Yang
+diambil hanya foto utamanya: HDR, Live Photo, lokasi, dan metadata lain tidak ikut. Belum ada di Windows dan Android.
+
 ## Audio dan video
 
 Butuh FFmpeg yang kamu pasang sendiri. App tidak mengunduh atau memasang apa pun.

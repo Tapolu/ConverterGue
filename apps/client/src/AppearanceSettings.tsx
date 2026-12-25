@@ -107,24 +107,26 @@ export function AppearanceSettings({ info, set, run, reload }: Props) {
         </div>
       )}
 
-      <label className={row}>
-          <span>{t.appearance.opacity}</span>
-          <span className="flex w-48 items-center gap-2 phone:w-full">
-            <input
-              type="range"
-              min={MIN_OPACITY}
-              max={100}
-              step={5}
-              className="min-w-0 flex-1 accent-accent"
-              value={opacity}
-              onChange={(e) => setDragged(e.target.valueAsNumber)}
-              onPointerUp={commit}
-              onKeyUp={commit}
-              onBlur={commit}
-            />
-            <output className="w-10 text-right tabular-nums">{opacity}%</output>
-          </span>
-      </label>
+      {info.platform !== "android" && (
+        <label className={row}>
+            <span>{t.appearance.opacity}</span>
+            <span className="flex w-48 items-center gap-2 phone:w-full">
+              <input
+                type="range"
+                min={MIN_OPACITY}
+                max={100}
+                step={5}
+                className="min-w-0 flex-1 accent-accent"
+                value={opacity}
+                onChange={(e) => setDragged(e.target.valueAsNumber)}
+                onPointerUp={commit}
+                onKeyUp={commit}
+                onBlur={commit}
+              />
+              <output className="w-10 text-right tabular-nums">{opacity}%</output>
+            </span>
+        </label>
+      )}
     </section>
   );
 }

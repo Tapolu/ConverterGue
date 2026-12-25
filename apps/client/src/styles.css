@@ -117,6 +117,61 @@
   box-shadow: var(--shadow);
 }
 
+/* Di HP panel selalu pekat: latar yang tembus membuat isi sulit dibaca saat digulung. */
+[data-platform="android"] {
+  --solid: 100%;
+  -webkit-tap-highlight-color: transparent;
+
+  & main {
+    overscroll-behavior: contain;
+  }
+}
+
+/* Gerak hanya di HP, dan mati kalau sistem meminta gerak dikurangi. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-platform="android"] {
+    & :is(button, summary) {
+      transition:
+        transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        background-color 160ms;
+    }
+
+    & :is(button:enabled, summary):active {
+      transform: scale(0.95);
+      transition-duration: 70ms;
+    }
+
+    /* Halaman naik saat dibuka. */
+    & main > * {
+      animation: rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    }
+
+    /* Kartu masuk mengikuti gulungan; WebView lama melewatinya. */
+    @supports (animation-timeline: view()) {
+      & main :is(li.card, li > .card) {
+        animation: enter linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 70%;
+      }
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+/* Tanpa opacity: kartu yang baru separuh terlihat akan tampak tembus. */
+@keyframes enter {
+  from {
+    scale: 0.94;
+    translate: 0 0.75rem;
+  }
+}
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-bg: var(--bg);

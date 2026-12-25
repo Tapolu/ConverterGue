@@ -1,6 +1,6 @@
 # Status
 
-Terakhir diperbarui: 24 Desember 2026, setelah PDF (M7). Draft release v0.1.0 dibuat sebelum PDF.
+Terakhir diperbarui: 24 Desember 2026, setelah HEIC. Draft release v0.1.0 dibuat sebelum PDF dan HEIC.
 
 ## Rilis
 
@@ -18,10 +18,14 @@ batasannya di [ANDROID.md](ANDROID.md).
 
 ## Terverifikasi (macOS 27, Apple M6)
 
-- 86 rute (`pnpm cli formats`): 46 bawaan, dan 40 audio/video yang butuh FFmpeg. Semua punya tes dengan file nyata.
+- 91 rute di macOS (`pnpm cli formats`): 51 bawaan, dan 40 audio/video yang butuh FFmpeg. Semua punya tes dengan file nyata.
 - PDF ([ADR 0006](adr/0006-engine-pdf-rust-murni.md)): diuji lewat CLI dan core dengan PDF buatan macOS dan buatan sendiri.
-  Opsi PDF di GUI lolos tes komponen, belum dicoba di app asli. Di Android belum dibangun atau dicoba; PDF ke gambar
-  disembunyikan di sana.
+  Opsi PDF di GUI lolos tes komponen, belum dicoba di app asli. Di emulator Android dicoba PDF ke TXT dan
+  PNG ke PDF; PDF ke gambar disembunyikan di sana.
+- Review 25 Desember 2026 (Rust, React, keamanan, kegagalan diam-diam) atas HEIC dan Android: temuannya diperbaiki,
+  kecuali batas memori PDF di Android.
+- HEIC ([ADR 0007](adr/0007-heic-lewat-macos.md)): diuji lewat core dan CLI dengan HEIC buatan `sips`, termasuk foto
+  diputar. Belum dicoba dengan foto asli dari iPhone.
 - FFmpeg yang diuji hanya Homebrew 9.1.
 - Arsip buatan `zip`, `ditto`, dan `tar` macOS bisa diekstrak; hasil kita bisa dibaca `unzip` dan `tar`.
 - CSV 500.000 baris (22 MB): ke JSON 0,5 detik, ke YAML 2,2 detik, puncak RAM sekitar 1,1 GB.

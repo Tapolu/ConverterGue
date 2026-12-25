@@ -123,7 +123,7 @@ fn open(bytes: Vec<u8>) -> Result<Pdf, ConvertError> {
     Ok(pdf)
 }
 
-fn check_pages(count: usize) -> Result<(), ConvertError> {
+pub(crate) fn check_pages(count: usize) -> Result<(), ConvertError> {
     if count > MAX_PAGES {
         return Err(limit(tr!(
             "maksimum {MAX_PAGES} halaman, file ini {count}",
@@ -779,6 +779,17 @@ fn placement(size: (u32, u32), orientation: Orientation) -> Option<(Size, Size, 
     ))
 }
 
+/// Batas isi gambar yang dikumpulkan untuk satu PDF.
+pub(crate) fn check_size(bytes: u64) -> Result<(), ConvertError> {
+    if bytes > MAX_PIXEL_BYTES as u64 {
+        return Err(limit(tr!(
+            "gambarnya terlalu besar untuk satu PDF; kurangi jumlahnya",
+            "the images are too large for one PDF; use fewer of them"
+        )));
+    }
+    Ok(())
+}
+
 /// Satu halaman per gambar, sesuai urutan `inputs`.
 pub(crate) fn from_images(
     inputs: &[(PathBuf, Format)],
@@ -792,12 +803,7 @@ pub(crate) fn from_images(
         cancel.check()?;
         let picture = load_picture(path, *format, cancel, warnings)?;
         held += picture.pixel_bytes;
-        if held > MAX_PIXEL_BYTES {
-            return Err(limit(tr!(
-                "gambarnya terlalu besar untuk satu PDF; kurangi jumlahnya",
-                "the images are too large for one PDF; use fewer of them"
-            )));
-        }
+        check_size(held as u64)?;
         let (page_size, image_size, transform) = placement(picture.size, picture.orientation)
             .ok_or_else(|| corrupt(tr!("ukuran gambar tidak sah", "invalid image size")))?;
         let mut page = document.start_page_with(PageSettings::new(page_size));

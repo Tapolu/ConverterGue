@@ -6,6 +6,7 @@ mod convert;
 mod data;
 mod error;
 mod format;
+mod heic;
 mod lang;
 mod media;
 mod pdf;

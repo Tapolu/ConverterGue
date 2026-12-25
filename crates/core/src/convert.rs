@@ -10,7 +10,7 @@ use tempfile::NamedTempFile;
 
 use crate::{
     CancelToken, ConvertError, Engine, ErrorCode, Format, MediaEngine, Operation, Options, archive,
-    data, detect, find_route, lang::tr, media, pdf, picture, text, worker,
+    data, detect, find_route, heic, lang::tr, media, pdf, picture, text, worker,
 };
 
 const MAX_RENAMES: u32 = 999;
@@ -182,6 +182,28 @@ fn run(request: &Request, cancel: &CancelToken) -> Result<Outcome, ConvertError>
                     file.sync_all()?;
                     picture::verify(path, *target, cancel)?;
                 }
+                Engine::SystemImage if *target == Format::Pdf => {
+                    let decoded = heic::decode_for_pdf(input, cancel)?;
+                    let format = detect(&decoded.path)?.format;
+                    let pages = [(decoded.path.clone(), format)];
+                    warnings.extend(decoded.warnings.iter().cloned());
+                    let bytes = pdf::from_images(&pages, cancel, &mut warnings)?;
+                    pdf::save(file, bytes, 1)?;
+                }
+                Engine::SystemImage => {
+                    let decoded = heic::decode(input, Format::Png, cancel)?;
+                    warnings.extend(decoded.warnings.iter().cloned());
+                    warnings.extend(picture::convert(
+                        &decoded.path,
+                        Format::Png,
+                        *target,
+                        options,
+                        file,
+                        cancel,
+                    )?);
+                    file.sync_all()?;
+                    picture::verify(path, *target, cancel)?;
+                }
                 // Checksum GZIP sudah diperiksa saat dibaca.
                 Engine::NativeArchive => {
                     archive::gunzip(input, found.bytes, file, cancel)?;
@@ -324,11 +346,39 @@ fn pack_now(request: &PackRequest, cancel: &CancelToken) -> Result<Outcome, Conv
     let mut input_bytes = 0;
     if route.engine == Engine::NativePdf {
         let pages = images_in(inputs, &mut warnings)?;
+        // Ditolak sebelum HEIC didekode satu per satu.
+        pdf::check_pages(pages.len())?;
         let (output, output_bytes) = slot.write(cancel, |file, _| {
-            for (path, _) in &pages {
+            // HEIC dibuka dulu; file sementaranya hidup sampai PDF selesai ditulis.
+            let mut decoded = Vec::new();
+            let mut ready = Vec::with_capacity(pages.len());
+            let mut decoded_bytes = 0;
+            for (path, format) in &pages {
                 input_bytes += std::fs::metadata(path)?.len();
+                if *format == Format::Heic {
+                    let name = path.file_name().unwrap_or_default().to_string_lossy();
+                    let named = |mut e: ConvertError| {
+                        e.message = format!("{name}: {}", e.message);
+                        e
+                    };
+                    let page = heic::decode_for_pdf(path, cancel).map_err(named)?;
+                    // Berhenti sebelum file sementara memenuhi disk; `from_images` juga menolak sebanyak ini.
+                    decoded_bytes += std::fs::metadata(&page.path)?.len();
+                    pdf::check_size(decoded_bytes)?;
+                    warnings.extend(page.warnings.iter().map(|w| format!("{name}: {w}")));
+                    ready.push((page.path.clone(), detect(&page.path)?.format));
+                    decoded.push(page);
+                } else {
+                    ready.push((path.clone(), *format));
+                }
             }
-            let bytes = pdf::from_images(&pages, cancel, &mut warnings)?;
+            if !decoded.is_empty() {
+                warnings.push(tr!(
+                    "HEIC disimpan sebagai gambar biasa: HDR, gerakan Live Photo, dan metadata (tanggal, lokasi) tidak ikut",
+                    "HEIC photos were stored as plain images: HDR, Live Photo motion and metadata (date, location) are not kept"
+                ));
+            }
+            let bytes = pdf::from_images(&ready, cancel, &mut warnings)?;
             pdf::save(file, bytes, pages.len())
         })?;
         return Ok(Outcome {
@@ -358,6 +408,11 @@ fn pack_now(request: &PackRequest, cancel: &CancelToken) -> Result<Outcome, Conv
     })
 }
 
+/// HEIC hanya bisa jadi halaman di sistem yang punya dekodernya.
+fn can_be_page(format: Format) -> bool {
+    find_route(format, Format::Pdf).is_ok() && (format.is_image() || format == Format::Heic)
+}
+
 /// Gambar untuk digabung jadi PDF: file sesuai urutan pilihan, isi folder sesuai urutan nama.
 fn images_in(
     inputs: &[PathBuf],
@@ -378,7 +433,7 @@ fn images_in(
     for input in inputs {
         if !input.is_dir() {
             let format = detect(input)?.format;
-            if !format.is_image() {
+            if !can_be_page(format) {
                 return Err(not_image(input));
             }
             images.push((input.clone(), format));
@@ -397,14 +452,21 @@ fn images_in(
             }
             // Symlink dilewati, sama seperti saat memaketkan arsip.
             let file = path.symlink_metadata()?.is_file();
+            // HEIC di sistem tanpa dekodernya diperlakukan sebagai file lain: dilewati dan disebut namanya.
+            let heic: &[&str] = if cfg!(target_os = "macos") {
+                &["heic", "heif"]
+            } else {
+                &[]
+            };
             let looks_like_image = path.extension().is_some_and(|e| {
                 ["png", "jpg", "jpeg", "webp", "bmp"]
                     .iter()
+                    .chain(heic)
                     .any(|i| e.eq_ignore_ascii_case(i))
             });
             let name = path.file_name().unwrap_or_default().to_string_lossy();
             match file.then(|| detect(&path)) {
-                Some(Ok(found)) if found.format.is_image() => images.push((path, found.format)),
+                Some(Ok(found)) if can_be_page(found.format) => images.push((path, found.format)),
                 // Gambar yang rusak tidak boleh hilang diam-diam dari hasil.
                 Some(Err(e)) if looks_like_image => {
                     return Err(ConvertError::new(e.code, format!("{name}: {}", e.message)));

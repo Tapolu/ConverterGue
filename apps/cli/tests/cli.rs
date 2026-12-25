@@ -204,3 +204,32 @@ fn a_hostile_pdf_fails_that_file_only() {
         .collect();
     assert_eq!(left, ["jahat.pdf"]);
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn heic_converts_from_the_command_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let png = dir.path().join("a.png");
+    image::RgbImage::from_pixel(64, 48, image::Rgb([10, 120, 200]))
+        .save(&png)
+        .unwrap();
+    let heic = dir.path().join("foto.heic");
+    let made = std::process::Command::new("/usr/bin/sips")
+        .args(["-s", "format", "heic"])
+        .arg(&png)
+        .arg("--out")
+        .arg(&heic)
+        .output()
+        .unwrap();
+    assert!(made.status.success());
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_convertergue"))
+        .args(["convert", "--to", "jpg", "--json"])
+        .arg(&heic)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(
+        image::image_dimensions(dir.path().join("foto.jpg")).unwrap(),
+        (64, 48)
+    );
+}
