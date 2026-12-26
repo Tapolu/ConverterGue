@@ -80,6 +80,7 @@ const fn pdf(input: Format, output: Format, lossy: bool, note: Text) -> Route {
     route(Engine::NativePdf, input, output, lossy, note)
 }
 
+#[cfg(target_os = "macos")]
 const fn heic(output: Format, note: Text) -> Route {
     route(Engine::SystemImage, Format::Heic, output, true, note)
 }
@@ -92,10 +93,12 @@ const fn media(input: Format, output: Format, lossy: bool, note: Text) -> Route 
     route(Engine::Ffmpeg, input, output, lossy, note)
 }
 
+#[cfg(target_os = "macos")]
 const HEIC_TO_IMAGE: Text = Text {
     id: "Hanya foto utama: HDR, Live Photo, dan metadata tidak ikut",
     en: "Main photo only: HDR, Live Photo, and metadata are not kept",
 };
+#[cfg(target_os = "macos")]
 const HEIC_TO_JPG: Text = Text {
     id: "Hanya foto utama, dikompres ulang: HDR, Live Photo, dan metadata tidak ikut",
     en: "Main photo only, recompressed: HDR, Live Photo, and metadata are not kept",
